@@ -1,4 +1,4 @@
--- Load the five Larkmoor CSVs from the shared read-only volume, as-is.
+-- Load the five Larkmoor CSVs from the data volume, as-is. Nothing here writes to it.
 -- The tables are clean (see the problem statement), so no cleaning is done:
 -- each load only applies explicit column types.
 -- The key-column expectations fail the update if a column comes back NULL, which is

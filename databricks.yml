@@ -15,9 +15,10 @@ variables:
     description: The participant's own schema (Sigmoid employee ID, lowercase).
     default: as1056
   source_path:
-    # UNCONFIRMED: no volume is visible in ai_workshop.shared yet. Waiting on the workshop admins.
-    description: Read-only volume with the Larkmoor CSVs and PDFs.
-    default: /Volumes/ai_workshop/shared/larkmoor_data
+    # The data pack lives in a volume in our own schema: tables/ holds the 5 CSVs, pdfs/ the 10 documents.
+    # The volume is not managed by this bundle, and nothing in the project writes to it.
+    description: Folder with the five Larkmoor CSVs.
+    default: /Volumes/ai_workshop/as1056/larkmoor_data/tables
   reviewers_group:
     description: Workspace group that reviews the submission.
     default: ai-native-reviewers

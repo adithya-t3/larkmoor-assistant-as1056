@@ -29,12 +29,19 @@ A store run by a retailer that sells Larkmoor products. There are 57.
 _Avoid_: Customer, outlet
 
 **Larkmoor Online store**:
-Larkmoor's own online store. The store list holds three of these, one per row.
-_Avoid_: E-commerce, website
+Larkmoor's own online store for one region. There are three, one each in North, South and West, and like partner stores each is supplied by a distributor.
+_Avoid_: E-commerce (that's the name of their sales channel, not the store), website
+
+**Region**:
+One of three sales regions: North, South and West. Each has 20 stores and two distributors.
 
 **Distributor**:
-A company that supplies Larkmoor products to partner stores in a region, under a distribution agreement.
+A company that supplies Larkmoor products to stores in one region, under a distribution agreement. There are six, two per region.
 _Avoid_: Wholesaler, partner
+
+**Net revenue**:
+Gross revenue minus the promotional discount. "Revenue" on its own means net revenue.
+_Avoid_: Sales, turnover
 
 **Promotion**:
 A time-limited discount on one product in one region, with a start date, an end date, a discount and a mechanic.

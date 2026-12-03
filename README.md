@@ -25,7 +25,7 @@ and is deployed only by the GitLab pipeline.
 | Workspace | `https://adb-7405606500222207.7.azuredatabricks.net` |
 | Catalog | `ai_workshop`. The brief says `ai_native_workshop`, but the workshop workspace calls it `ai_workshop`. |
 | Schema | `ai_workshop.as1056`, owned by the deploy service principal and managed by the bundle (`resources/schema.yml`). It was created by hand once, and the first CI deploy adopts it with `bundle deployment bind`. If you're setting up from scratch, skip the hand step: the bundle creates the schema itself. |
-| Source data | `/Volumes/ai_workshop/shared/larkmoor_data`, read-only (**location not yet confirmed** with the workshop admins) |
+| Source data | The volume `ai_workshop.as1056.larkmoor_data`: `tables/` holds the five CSVs and `pdfs/` the ten documents. The bundle doesn't manage it, and nothing writes to it. **Don't run `bundle destroy`**: it drops the schema, and the data volume with it. |
 
 ## Tables built in `ai_workshop.as1056`
 
