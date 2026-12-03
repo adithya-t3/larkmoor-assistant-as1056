@@ -76,4 +76,4 @@ Deployment happens **only** through GitLab CI. Do not run `databricks bundle dep
 2. Push to `main`. The pipeline runs `pytest`, `databricks bundle validate`, `databricks bundle deploy`,
    and then runs the Lakeflow pipeline to refresh the tables.
 
-Merge requests run the tests and the validation step but do not deploy.
+Merge requests run the tests and the validation step but do not deploy. 
