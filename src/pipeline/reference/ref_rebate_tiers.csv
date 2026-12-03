@@ -1,0 +1,5 @@
+distributor_id,tier,min_volume_usd,max_volume_usd,rebate_rate_pct,source_document,source_page
+D01,1,0,1450000,0.0,04 Distribution agreement: Northline Distribution,2
+D01,2,1450000,2000000,1.5,04 Distribution agreement: Northline Distribution,2
+D01,3,2000000,2950000,2.0,04 Distribution agreement: Northline Distribution,2
+D01,4,2950000,,2.5,04 Distribution agreement: Northline Distribution,2

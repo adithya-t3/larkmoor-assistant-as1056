@@ -52,6 +52,13 @@ Never cut:
 - **Promotion compliance.** A `gold_promotion_compliance` table holds one row per promotion and policy rule, saying whether the rule passed or failed and citing its document and page. Genie answers "which promotions broke the policy" by selecting failed rows. The table is built once document 02's rules are extracted.
 - **Reference CSVs.** These live in `src/pipeline/reference/`, are committed to git (the only CSVs that are), and are loaded from the bundle's own files.
 - **Access.** Reviewers get access per resource at the level the brief asks for, not bundle-wide. The CI service principal gets CAN_MANAGE once CloudOps provides it.
+- **Policy checks (round 4).**
+  - Check three promotion rules: discount, duration, and one at a time. Mark the 6-week request rule "Cannot check".
+  - Rebate tiers include their lower bound.
+  - Prices above a ceiling are reported as "approval unknown", never as breaches.
+  - Price endings are checked, and the price-ladder rule is skipped.
+  - Discrepancies are handled by an agent instruction only (`src/agent/answer_rules.md`).
+- **Reference tables status.** Claude drafted all five CSVs on 3 Dec, and a script checked the product specs against document 07's text. **Each row still needs checking by hand against its cited page.** Log every correction in the Decision Log.
 - **MCP client.** The MCP server is built and demonstrated from Claude Code. The README lists connecting from the Claude desktop app as a possible next step.
 
 ## What changed along the way

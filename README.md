@@ -35,7 +35,15 @@ and is deployed only by the GitLab pipeline.
 | `gold_sales` | store × product × week, enriched | Genie: revenue and units questions |
 | `gold_revenue_quarterly` | quarter × region × category × channel | dashboard |
 | `gold_promotions` | one row per promotion, with duration, spacing and actual sales | promotion policy questions |
-| `gold_distributor_quarterly` | distributor × quarter | rebate questions |
+| `gold_distributor_quarterly` | distributor × quarter | input to rebates |
+| `ref_promotion_limits`, `ref_price_ceilings`, `ref_price_endings`, `ref_rebate_tiers`, `ref_product_specs` | as in `src/pipeline/reference/*.csv` | policy rules and product facts from the documents, each row citing document and page |
+| `gold_promotion_compliance` | promotion × policy rule | "which promotions broke the policy" (result = Breach) |
+| `gold_product_pricing` | product | list price vs category ceiling, and allowed price endings |
+| `gold_rebate_quarterly` | distributor × quarter | volume rebate earned (Northline only has an agreement) |
+| `gold_product_allergens`, `gold_product_specs` | product (× allergen) | allergens, shelf life, storage |
+| `check_source_row_counts` | one row | fails the pipeline if source row counts differ from the brief |
+
+Policy rules live in `src/pipeline/reference/` as CSVs, each row citing its document and page. To change a rule, edit the CSV and push. `docs/adr/0001-document-rules-as-reference-tables.md` explains why. The chatbot's answer rules are in `src/agent/answer_rules.md`.
 
 Calendar rule: a week counts in the month, quarter and year of its `week_start`
 (Monday). The financial year is the calendar year.

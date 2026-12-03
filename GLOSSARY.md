@@ -28,9 +28,9 @@ One of four product groupings: Snacks, Beverages, Breakfast, Sauces & Spreads.
 A store run by a retailer that sells Larkmoor products. There are 57.
 _Avoid_: Customer, outlet
 
-**Larkmoor Online store**:
-Larkmoor's own online store for one region. There are three, one each in North, South and West, and like partner stores each is supplied by a distributor.
-_Avoid_: E-commerce (that's the name of their sales channel, not the store), website
+**Larkmoor Online**:
+Larkmoor's own online store. It is one store, but its sales are recorded per region: one store record each in North, South and West. Each region's online orders are fulfilled by one of that region's distributors.
+_Avoid_: E-commerce (that's the name of the sales channel, not the store), website, online stores (plural)
 
 **Region**:
 One of three sales regions: North, South and West. Each has 20 stores and two distributors.
@@ -38,6 +38,24 @@ One of three sales regions: North, South and West. Each has 20 stores and two di
 **Distributor**:
 A company that supplies Larkmoor products to stores in one region, under a distribution agreement. There are six, two per region.
 _Avoid_: Wholesaler, partner
+
+**List price**:
+A product's price per pack before any promotion. It is the same in every region and channel.
+
+**List price ceiling**:
+The highest list price per pack allowed for a category. A product may go above it only with the Chief Commercial Officer's written approval.
+
+**Breach**:
+A promotion that breaks the trade promotion policy, reported in the quarter the promotion started.
+_Avoid_: Violation, exception (the policy has no exception route)
+
+**Qualifying volume**:
+A distributor's net revenue for a quarter, across every store it supplies, including the Larkmoor Online orders it fulfils. It sets the distributor's rebate tier.
+_Avoid_: Sales volume, distributor revenue
+
+**Volume rebate**:
+A quarterly credit to a distributor: the rate for the tier its qualifying volume reaches, applied to all of that volume.
+_Avoid_: Discount, bonus
 
 **Net revenue**:
 Gross revenue minus the promotional discount. "Revenue" on its own means net revenue.

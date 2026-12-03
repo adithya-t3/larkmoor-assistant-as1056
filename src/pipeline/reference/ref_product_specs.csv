@@ -1,0 +1,41 @@
+sku,shelf_life_days,allergens,storage,units_per_case,source_document,source_page
+LM-SN-01,180,None,"Cool, dry place",12,07 Product specification catalog,1
+LM-SN-02,180,None,"Cool, dry place",12,07 Product specification catalog,1
+LM-SN-03,180,Milk,"Cool, dry place",12,07 Product specification catalog,1
+LM-SN-04,180,None,"Cool, dry place",8,07 Product specification catalog,1
+LM-SN-05,150,Milk,"Cool, dry place",12,07 Product specification catalog,1
+LM-SN-06,210,Milk,"Cool, dry place",18,07 Product specification catalog,1
+LM-SN-07,210,Milk,"Cool, dry place",18,07 Product specification catalog,1
+LM-SN-08,240,Peanuts,"Cool, dry place",12,07 Product specification catalog,1
+LM-SN-09,210,None,"Cool, dry place",12,07 Product specification catalog,1
+LM-SN-10,270,Soy,"Cool, dry place",12,07 Product specification catalog,1
+LM-SN-11,300,Peanuts,"Cool, dry place",12,07 Product specification catalog,1
+LM-SN-12,180,Milk; Soy,"Cool, dry place",12,07 Product specification catalog,1
+LM-BV-01,365,None,"Ambient, out of direct sun",2,07 Product specification catalog,2
+LM-BV-02,365,None,"Ambient, out of direct sun",2,07 Product specification catalog,2
+LM-BV-03,365,None,"Ambient, out of direct sun",2,07 Product specification catalog,2
+LM-BV-04,365,None,"Ambient, out of direct sun",4,07 Product specification catalog,2
+LM-BV-05,365,None,"Ambient, out of direct sun",4,07 Product specification catalog,2
+LM-BV-06,270,None,"Ambient, refrigerate after opening",6,07 Product specification catalog,2
+LM-BV-07,270,None,"Ambient, refrigerate after opening",6,07 Product specification catalog,2
+LM-BV-08,270,None,"Ambient, refrigerate after opening",6,07 Product specification catalog,2
+LM-BV-09,180,Milk,Refrigerate,6,07 Product specification catalog,2
+LM-BV-10,365,None,"Ambient, out of direct sun",2,07 Product specification catalog,2
+LM-BK-01,365,Gluten,"Cool, dry place",10,07 Product specification catalog,2
+LM-BK-02,365,Gluten,"Cool, dry place",10,07 Product specification catalog,2
+LM-BK-03,240,Tree nuts; Gluten,"Cool, dry place",8,07 Product specification catalog,2
+LM-BK-04,240,Gluten,"Cool, dry place",8,07 Product specification catalog,2
+LM-BK-05,270,Peanuts; Gluten; Soy,"Cool, dry place",12,07 Product specification catalog,2
+LM-BK-06,270,Gluten,"Cool, dry place",12,07 Product specification catalog,2
+LM-BK-07,365,Gluten,"Cool, dry place",10,07 Product specification catalog,3
+LM-BK-08,365,Gluten; Milk,"Cool, dry place",10,07 Product specification catalog,3
+LM-BK-09,300,Gluten; Milk,"Cool, dry place",8,07 Product specification catalog,3
+LM-BK-10,240,Tree nuts; Gluten; Soy,"Cool, dry place",8,07 Product specification catalog,3
+LM-SS-01,540,None,"Cool, dry place, refrigerate after opening",12,07 Product specification catalog,3
+LM-SS-02,540,None,"Cool, dry place, refrigerate after opening",12,07 Product specification catalog,3
+LM-SS-03,540,None,"Cool, dry place, refrigerate after opening",12,07 Product specification catalog,3
+LM-SS-04,365,Peanuts,"Cool, dry place",12,07 Product specification catalog,3
+LM-SS-05,365,Peanuts,"Cool, dry place",12,07 Product specification catalog,3
+LM-SS-06,540,None,"Cool, dry place, refrigerate after opening",12,07 Product specification catalog,3
+LM-SS-07,540,None,"Cool, dry place, refrigerate after opening",12,07 Product specification catalog,3
+LM-SS-08,120,Milk; Tree nuts,"Refrigerate, use within 7 days of opening",12,07 Product specification catalog,3
