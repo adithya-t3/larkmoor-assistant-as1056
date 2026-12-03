@@ -14,9 +14,6 @@ resources:
         source_path: ${var.source_path}
         # Reference CSVs deploy with the bundle's files (src/pipeline/reference/).
         reference_path: ${workspace.file_path}/src/pipeline/reference
-      permissions:
-        - group_name: ${var.reviewers_group}
-          level: CAN_VIEW
       libraries:
         - glob:
             include: ../src/pipeline/transformations/**

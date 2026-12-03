@@ -61,6 +61,10 @@ Never cut:
 - **Reference tables status.** Claude drafted all five CSVs on 3 Dec, and a script checked the product specs against document 07's text. **Each row still needs checking by hand against its cited page.** Log every correction in the Decision Log.
 - **MCP client.** The MCP server is built and demonstrated from Claude Code. The README lists connecting from the Claude desktop app as a possible next step.
 
+## Waiting on others
+
+- **Workshop organisers:** the `ai-native-reviewers` group doesn't exist in the workshop workspace yet (4 Dec). It's needed before the apps, Genie and dashboard can be shared.
+
 ## What changed along the way
 
 - **30 Nov:** the delivery date was set to 15 December, not four weeks after the workshop.
@@ -68,3 +72,9 @@ Never cut:
 - **3 Dec:** the code lives in the workshop GitLab group, as the brief requires. That's where CI runs and where reviewers look. A GitHub repo (`adithya-t3/larkmoor-assistant-as1056`) is kept as a second remote, with no CI.
 - **3 Dec:** `ai_workshop.as1056` was created by hand, not by the first CI deploy. This is the one manual step. Ownership then passed to the deploy service principal (`sp-ai-workspace-deploy`) so CI can manage it. The first CI deploy adopts it into the bundle with `databricks bundle deployment bind`; later deploys skip that step.
 - **3 Dec:** the data pack is in `ai_workshop.as1056.larkmoor_data` (in our schema, not a shared volume). The CSV headers match the pipeline's column names, and the row counts match the brief. In every sales row, net revenue equals gross minus discount. FY2025 net revenue is $40,868,028.17, which agrees with the brief's "about $40.9 million". One Genie column comment was wrong: the online channel is called `E-commerce`, not `Online`.
+- **3–4 Dec, first CI runs:**
+  - The first run was blocked until the gitlab.com account was verified.
+  - The next one failed with `invalid_client`. The service principal's secret tested fine locally, so the cause was the GitLab variable values.
+  - CI is now pinned to `oauth-m2m`, so sign-in errors name their cause.
+  - The first real deploy created the pipeline, then failed because `ai-native-reviewers` doesn't exist in the workspace. The reviewer grant on the pipeline was dropped, since the brief only asks for reviewer access on the apps, Genie and dashboard.
+  - The developer now gets CAN_MANAGE, because otherwise only the service principal can see what CI creates.

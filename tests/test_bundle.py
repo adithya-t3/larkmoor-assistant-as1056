@@ -43,8 +43,12 @@ def test_reviewers_group_has_access():
     bundle_groups = {p.get("group_name") for p in cfg.get("permissions", [])}
     assert "${var.reviewers_group}" not in bundle_groups, "set reviewer access on each resource instead"
     assert cfg["variables"]["reviewers_group"]["default"] == "ai-native-reviewers"
-    pipeline = load(ROOT / "resources" / "larkmoor_pipeline.pipeline.yml")["resources"]["pipelines"]["larkmoor_pipeline"]
-    assert {"group_name": "${var.reviewers_group}", "level": "CAN_VIEW"} in pipeline["permissions"]
+
+
+def test_developer_can_see_what_ci_creates():
+    """CI deploys as the service principal; the developer needs access to debug."""
+    cfg = load(ROOT / "databricks.yml")
+    assert {"user_name": "${var.developer}", "level": "CAN_MANAGE"} in cfg["permissions"]
 
 
 def test_ci_service_principal_manages_bundle():

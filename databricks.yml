@@ -20,8 +20,13 @@ variables:
     description: Folder with the five Larkmoor CSVs.
     default: /Volumes/ai_workshop/as1056/larkmoor_data/tables
   reviewers_group:
+    # Not yet in the workshop workspace (4 Dec). It's granted on the apps, Genie and dashboard
+    # once they exist and the organisers have created the group.
     description: Workspace group that reviews the submission.
     default: ai-native-reviewers
+  developer:
+    description: Person who builds and debugs the project. CI deploys as the service principal, so without this grant nobody else can see what it creates.
+    default: adithya.t@sigmoidanalytics.com
   deployer_sp:
     description: Application (client) ID of the CloudOps service principal that GitLab CI deploys as (sp-ai-workspace-deploy). Not a secret.
     default: 888cd394-f0eb-4b53-834d-2ba0ec66b7b8
@@ -43,4 +48,6 @@ targets:
 # (CAN USE on the apps, access to the Genie Agent and dashboard), not bundle-wide.
 permissions:
   - service_principal_name: ${var.deployer_sp}
+    level: CAN_MANAGE
+  - user_name: ${var.developer}
     level: CAN_MANAGE
