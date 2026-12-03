@@ -12,6 +12,10 @@ stages:
 
 variables:
   DATABRICKS_CLI_VERSION: "1.28.0"
+  # The CloudOps service principal has a Databricks OAuth secret, so use OAuth M2M only.
+  # Without this, the CLI on an Azure workspace also tries Azure methods and, if all fail,
+  # reports a vague "cannot configure default credentials" instead of the real error.
+  DATABRICKS_AUTH_TYPE: "oauth-m2m"
   PIP_CACHE_DIR: "$CI_PROJECT_DIR/.cache/pip"
 
 .databricks_cli: &databricks_cli

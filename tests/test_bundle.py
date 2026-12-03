@@ -53,6 +53,11 @@ def test_ci_service_principal_manages_bundle():
     assert re.fullmatch(r"[0-9a-f-]{36}", cfg["variables"]["deployer_sp"]["default"])
 
 
+def test_ci_uses_oauth_m2m_for_the_service_principal():
+    ci = load(ROOT / ".gitlab-ci.yml")
+    assert ci["variables"]["DATABRICKS_AUTH_TYPE"] == "oauth-m2m"
+
+
 def test_ci_binds_the_bundle_schema_before_deploy():
     """The hand-made schema is adopted by CI, and the bind target matches the bundle's schema."""
     cfg = load(ROOT / "databricks.yml")
