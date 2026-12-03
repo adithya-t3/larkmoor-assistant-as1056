@@ -1,0 +1,20 @@
+# Lakeflow pipeline: loads the five CSVs from the shared volume and builds the
+# gold tables used by the Genie Agent and the AI/BI dashboard.
+resources:
+  pipelines:
+    larkmoor_pipeline:
+      name: larkmoor-pipeline-${var.schema}
+      catalog: ${var.catalog}
+      # Referencing the schema resource makes the bundle create the schema before the pipeline.
+      schema: ${resources.schemas.larkmoor_schema.name}
+      serverless: true
+      channel: CURRENT
+      root_path: ../src/pipeline
+      configuration:
+        source_path: ${var.source_path}
+      permissions:
+        - group_name: ${var.reviewers_group}
+          level: CAN_VIEW
+      libraries:
+        - glob:
+            include: ../src/pipeline/transformations/**

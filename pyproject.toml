@@ -1,0 +1,11 @@
+[project]
+name = "larkmoor-assistant"
+version = "0.1.0"
+description = "Sales assistant for Larkmoor Foods on Databricks"
+requires-python = ">=3.11"
+
+[dependency-groups]
+dev = ["pytest>=8", "pyyaml>=6"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

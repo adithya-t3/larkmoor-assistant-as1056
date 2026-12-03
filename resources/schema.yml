@@ -1,0 +1,8 @@
+# The participant's own schema. The first CI deploy creates it, so no one creates it by hand.
+# Every table, index and Genie Agent this project builds lives here and nowhere else.
+resources:
+  schemas:
+    larkmoor_schema:
+      catalog_name: ${var.catalog}
+      name: ${var.schema}
+      comment: Larkmoor sales assistant (${var.schema}). Managed by the bundle; deploy via GitLab only.

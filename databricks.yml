@@ -1,0 +1,45 @@
+# Declarative Automation Bundle for the Larkmoor sales assistant.
+# Deployed only by the GitLab pipeline (.gitlab-ci.yml) to the single "workshop" target.
+bundle:
+  name: larkmoor-assistant
+
+include:
+  - resources/*.yml
+
+variables:
+  catalog:
+    # The brief names this catalog "ai_native_workshop"; in the workshop workspace it is "ai_workshop".
+    description: Unity Catalog catalog that holds the participant schema.
+    default: ai_workshop
+  schema:
+    description: The participant's own schema (Sigmoid employee ID, lowercase).
+    default: as1056
+  source_path:
+    # UNCONFIRMED: no volume is visible in ai_workshop.shared yet. Waiting on the workshop admins.
+    description: Read-only volume with the Larkmoor CSVs and PDFs.
+    default: /Volumes/ai_workshop/shared/larkmoor_data
+  reviewers_group:
+    description: Workspace group that reviews the submission.
+    default: ai-native-reviewers
+  deployer_sp:
+    description: Application (client) ID of the CloudOps service principal that GitLab CI deploys as (sp-ai-workspace-deploy). Not a secret.
+    default: 888cd394-f0eb-4b53-834d-2ba0ec66b7b8
+
+# The workspace host is not hard-coded: locally it comes from the CLI profile,
+# in CI from the DATABRICKS_HOST variable.
+targets:
+  workshop:
+    mode: production
+    default: true
+    workspace:
+      # The CI service principal is shared by every workshop participant, so the deploy
+      # folder carries the schema (our ID). Otherwise two "larkmoor-assistant" bundles would
+      # share one folder and deployment state, and overwrite each other.
+      root_path: /Workspace/Users/${workspace.current_user.userName}/.bundle/${bundle.name}-${var.schema}/${bundle.target}
+
+# The CI deploy identity manages everything the bundle creates.
+# Reviewer access is set on each resource, at the level the brief asks for
+# (CAN USE on the apps, access to the Genie Agent and dashboard), not bundle-wide.
+permissions:
+  - service_principal_name: ${var.deployer_sp}
+    level: CAN_MANAGE

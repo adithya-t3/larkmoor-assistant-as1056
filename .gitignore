@@ -1,0 +1,11 @@
+.databricks/
+.venv/
+__pycache__/
+.pytest_cache/
+.cache/
+report.xml
+.DS_Store
+*.csv
+
+# Policy-rule reference tables are committed on purpose (ADR 0001).
+!src/pipeline/reference/*.csv

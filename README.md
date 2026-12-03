@@ -1,93 +1,71 @@
-# larkmoor-assistant-as1056
+# Larkmoor sales assistant
 
+A chat assistant, MCP server and dashboard that answer Larkmoor Foods' commercial
+questions from its company documents and sales data. Everything runs on Databricks
+and is deployed only by the GitLab pipeline.
 
+> Status: **week 1 scaffold.** The data pipeline is in place. Document indexing,
+> Genie Agent, chatbot app, MCP app and dashboard are still to come.
 
-## Getting started
+## What's in the repo
 
-To make it easy for you to get started with GitLab, here's a list of recommended next steps.
+| Path | What it is |
+|---|---|
+| `databricks.yml` | Bundle definition: variables and the single `workshop` target |
+| `resources/schema.yml` | The participant schema, created by the bundle |
+| `resources/larkmoor_pipeline.pipeline.yml` | Lakeflow pipeline that loads the CSVs and builds the gold tables |
+| `src/pipeline/transformations/` | Pipeline SQL: `01_load_tables.sql` (5 source tables, failing on null key columns), `02_gold_sales.sql`, `03_gold_aggregates.sql`, `04_checks.sql` (row counts must match the brief) |
+| `tests/` | Unit tests run in CI (no workspace needed) |
+| `.gitlab-ci.yml` | CI: tests on every push, validate + deploy on `main` |
 
-Already a pro? Just edit this README.md and make it your own. Want to make it easy? [Use the template at the bottom](#editing-this-readme)!
+## Where it lives
 
-## Add your files
+| Item | Value |
+|---|---|
+| Workspace | `https://adb-7405606500222207.7.azuredatabricks.net` |
+| Catalog | `ai_workshop`. The brief says `ai_native_workshop`, but the workshop workspace calls it `ai_workshop`. |
+| Schema | `ai_workshop.as1056`, created by the bundle (`resources/schema.yml`) on the first CI deploy |
+| Source data | `/Volumes/ai_workshop/shared/larkmoor_data`, read-only (**location not yet confirmed** with the workshop admins) |
 
-* [Create](https://docs.gitlab.com/user/project/repository/web_editor/#create-a-file) or [upload](https://docs.gitlab.com/user/project/repository/web_editor/#upload-a-file) files
-* [Add files using the command line](https://docs.gitlab.com/topics/git/add_files/#add-files-to-a-git-repository) or push an existing Git repository with the following command:
+## Tables built in `ai_workshop.as1056`
 
-```
-cd existing_repo
-git remote add origin https://gitlab.com/adithya.t/larkmoor-assistant-as1056.git
-git branch -M main
-git push -uf origin main
-```
+| Table | Grain | Used for |
+|---|---|---|
+| `products`, `stores`, `distributors`, `promotions`, `sales` | as in the CSVs | source data, loaded as-is |
+| `gold_sales` | store × product × week, enriched | Genie: revenue and units questions |
+| `gold_revenue_quarterly` | quarter × region × category × channel | dashboard |
+| `gold_promotions` | one row per promotion, with duration, spacing and actual sales | promotion policy questions |
+| `gold_distributor_quarterly` | distributor × quarter | rebate questions |
 
-## Integrate with your tools
+Calendar rule: a week counts in the month, quarter and year of its `week_start`
+(Monday). The financial year is the calendar year.
 
-* [Set up project integrations](https://gitlab.com/adithya.t/larkmoor-assistant-as1056/-/settings/integrations)
+## Set up (first time)
 
-## Collaborate with your team
+1. Install the Databricks CLI (v1.28+) and log in to the workshop workspace:
+   ```bash
+   databricks auth login --host https://<workshop-workspace-url> --profile workshop
+   ```
+2. Install the test dependencies and run the tests:
+   ```bash
+   python3 -m venv .venv && .venv/bin/pip install pytest pyyaml
+   .venv/bin/python -m pytest
+   ```
+3. Check that the bundle is valid (this deploys nothing):
+   ```bash
+   databricks bundle validate -p workshop
+   ```
 
-* [Invite team members and collaborators](https://docs.gitlab.com/user/project/members/)
-* [Create a new merge request](https://docs.gitlab.com/user/project/merge_requests/creating_merge_requests/)
-* [Automatically close issues from merge requests](https://docs.gitlab.com/user/project/issues/managing_issues/#closing-issues-automatically)
-* [Enable merge request approvals](https://docs.gitlab.com/user/project/merge_requests/approvals/)
-* [Set auto-merge](https://docs.gitlab.com/user/project/merge_requests/auto_merge/)
+## Deploy
 
-## Test and Deploy
+Deployment happens **only** through GitLab CI. Do not run `databricks bundle deploy` by hand.
 
-Use the built-in continuous integration in GitLab.
+1. In GitLab, go to **Settings > CI/CD > Variables** and add these as masked variables:
+   - `DATABRICKS_HOST`: the workshop workspace URL
+   - `DATABRICKS_CLIENT_ID` and `DATABRICKS_CLIENT_SECRET` (service principal from CloudOps), or `DATABRICKS_TOKEN`
 
-* [Get started with GitLab CI/CD](https://docs.gitlab.com/ci/quick_start/)
-* [Analyze your code for known vulnerabilities with Static Application Security Testing (SAST)](https://docs.gitlab.com/user/application_security/sast/)
-* [Deploy to Kubernetes, Amazon EC2, or Amazon ECS using Auto Deploy](https://docs.gitlab.com/topics/autodevops/requirements/)
-* [Use pull-based deployments for improved Kubernetes management](https://docs.gitlab.com/user/clusters/agent/)
-* [Set up protected environments](https://docs.gitlab.com/ci/environments/protected_environments/)
+   The deploy service principal is `sp-ai-workspace-deploy`. Its client ID also appears in `databricks.yml` (`deployer_sp`), where it's given CAN_MANAGE on everything the bundle creates. The client ID isn't secret, but the client secret is: it only ever goes in a masked GitLab CI/CD variable, never in the repo, and the test suite fails if one is committed.
+2. Push to `main`. The pipeline runs `pytest`, `databricks bundle validate`, `databricks bundle deploy`,
+   and then runs the Lakeflow pipeline to refresh the tables.
 
-***
-
-# Editing this README
-
-When you're ready to make this README your own, just edit this file and use the handy template below (or feel free to structure it however you want - this is just a starting point!). Thanks to [makeareadme.com](https://www.makeareadme.com/) for this template.
-
-## Suggestions for a good README
-
-Every project is different, so consider which of these sections apply to yours. The sections used in the template are suggestions for most open source projects. Also keep in mind that while a README can be too long and detailed, too long is better than too short. If you think your README is too long, consider utilizing another form of documentation rather than cutting out information.
-
-## Name
-Choose a self-explaining name for your project.
-
-## Description
-Let people know what your project can do specifically. Provide context and add a link to any reference visitors might be unfamiliar with. A list of Features or a Background subsection can also be added here. If there are alternatives to your project, this is a good place to list differentiating factors.
-
-## Badges
-On some READMEs, you may see small images that convey metadata, such as whether or not all the tests are passing for the project. You can use Shields to add some to your README. Many services also have instructions for adding a badge.
-
-## Visuals
-Depending on what you are making, it can be a good idea to include screenshots or even a video (you'll frequently see GIFs rather than actual videos). Tools like ttygif can help, but check out Asciinema for a more sophisticated method.
-
-## Installation
-Within a particular ecosystem, there may be a common way of installing things, such as using Yarn, NuGet, or Homebrew. However, consider the possibility that whoever is reading your README is a novice and would like more guidance. Listing specific steps helps remove ambiguity and gets people to using your project as quickly as possible. If it only runs in a specific context like a particular programming language version or operating system or has dependencies that have to be installed manually, also add a Requirements subsection.
-
-## Usage
-Use examples liberally, and show the expected output if you can. It's helpful to have inline the smallest example of usage that you can demonstrate, while providing links to more sophisticated examples if they are too long to reasonably include in the README.
-
-## Support
-Tell people where they can go to for help. It can be any combination of an issue tracker, a chat room, an email address, etc.
-
-## Roadmap
-If you have ideas for releases in the future, it is a good idea to list them in the README.
-
-## Contributing
-State if you are open to contributions and what your requirements are for accepting them.
-
-For people who want to make changes to your project, it's helpful to have some documentation on how to get started. Perhaps there is a script that they should run or some environment variables that they need to set. Make these steps explicit. These instructions could also be useful to your future self.
-
-You can also document commands to lint the code or run tests. These steps help to ensure high code quality and reduce the likelihood that the changes inadvertently break something. Having instructions for running tests is especially helpful if it requires external setup, such as starting a Selenium server for testing in a browser.
-
-## Authors and acknowledgment
-Show your appreciation to those who have contributed to the project.
-
-## License
-For open source projects, say how it is licensed.
-
-## Project status
-If you have run out of energy or time for your project, put a note at the top of the README saying that development has slowed down or stopped completely. Someone may choose to fork your project or volunteer to step in as a maintainer or owner, allowing your project to keep going. You can also make an explicit request for maintainers.
+Merge requests run the tests and the validation step but do not deploy.

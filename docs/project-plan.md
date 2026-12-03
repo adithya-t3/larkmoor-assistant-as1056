@@ -1,0 +1,61 @@
+# Project plan
+
+Delivery date: **Tuesday 15 December 2026**. Planning started on 30 November, which leaves about two working weeks, half of the brief's four.
+
+## Build order
+
+The end-to-end skeleton comes first. Every later piece goes out through the same GitLab pipeline, so deploying through CI must work before anything else is built on it.
+
+| Dates | Milestone | Done when |
+|---|---|---|
+| 3–4 Dec | **Skeleton** | The repo is on GitLab, CI variables are set, and a push to `main` deploys the bundle and runs the pipeline in the workshop workspace. |
+| 5 Dec | **Data pipeline** | The five tables and the gold tables load from the shared volume. Row counts match the brief: sales 165,984, products 40, stores 60, promotions 134, distributors 6. |
+| 6–7 Dec | **Document index and Genie** | All ten PDFs are parsed, including scanned document 08. Chunks keep the title and page, and the search index is built. The Genie Agent has table and column descriptions and example queries. |
+| 8–9 Dec | **Chatbot** | The agent app answers the brief's document, table and decline examples, and every answer cites its sources. |
+| 9–10 Dec | **Reference tables** | The four policy-rule tables are extracted, checked against their pages and loaded (ADR 0001). The four combined questions are answered correctly. |
+| 10–11 Dec | **MCP server and dashboard** | Both tools work from Claude Code. The dashboard shows net revenue by quarter, region and category, plus promotion activity and a filter. |
+| 11–12 Dec | **Evaluation** | The evaluation set (the brief's 13 questions plus about 20 more) is scored in MLflow after every deploy from `main`. |
+| 13–14 Dec | **Documents and video** | README, PRD, SAD, ADRs, kickoff deck, methodology workbook and demo video are done. |
+| 15 Dec | **Submit** | Everything is shared with `ai-native-reviewers` and the submission form is sent. |
+
+## If we fall behind
+
+Cut in this order:
+
+1. Polish on the dashboard
+2. The evaluation questions beyond the brief's 13
+3. Deck slides beyond the required 8
+
+Never cut:
+
+- Deploying only through CI
+- Tests
+- The README
+- Answers that cite their sources
+- Correct declines
+
+## Decisions
+
+- **Reference tables.** We extract four policy-rule tables:
+  - Maximum promotion discount and mechanic rules by category (document 02)
+  - List price ceilings by category (document 03)
+  - Northline's rebate tiers (document 04)
+  - Ingredients and allergens per product (document 07)
+
+  More are added only if the evaluation set shows a gap.
+- **How they're made.** Claude extracts each table once from the parsed pages, a person checks every row against its page, and the result is committed as a CSV with document and page columns. Every row corrected by hand is logged in the methodology workbook's Decision Log.
+- **Discrepancies.** A document figure and a table figure count as a discrepancy only when they differ by more than the document's own rounding.
+- **When the evaluation runs.** Unit tests block a merge. The evaluation runs against the deployed app after each deploy from `main`, and the pipeline fails if any of the brief's 13 questions or the decline example is wrong. The extra questions are reported but never fail the pipeline.
+- **Who can see what.** Every user of the app sees all the data, as the brief requires. Access is limited to `ai-native-reviewers`, and the SAD describes per-user access as the change needed before a real takeover.
+- **Workshop workspace only.** Nothing is built or deployed against a personal workspace, since it has none of the data and proves nothing.
+- **Data checks on load.** The pipeline update fails if a key column is null or if any source table's row count differs from the brief.
+- **Promotion compliance.** A `gold_promotion_compliance` table holds one row per promotion and policy rule, saying whether the rule passed or failed and citing its document and page. Genie answers "which promotions broke the policy" by selecting failed rows. The table is built once document 02's rules are extracted.
+- **Reference CSVs.** These live in `src/pipeline/reference/`, are committed to git (the only CSVs that are), and are loaded from the bundle's own files.
+- **Access.** Reviewers get access per resource at the level the brief asks for, not bundle-wide. The CI service principal gets CAN_MANAGE once CloudOps provides it.
+- **MCP client.** The MCP server is built and demonstrated from Claude Code. The README lists connecting from the Claude desktop app as a possible next step.
+
+## What changed along the way
+
+- **30 Nov:** the delivery date was set to 15 December, not four weeks after the workshop.
+- **3 Dec:** the workshop workspace has no `ai_native_workshop` catalog, so the bundle now targets `ai_workshop`. The `as1056` schema didn't exist, so the bundle now creates it on deploy rather than it being made by hand. The shared data volume isn't visible yet, and we've asked the workshop admins about it.
+- **3 Dec:** the code lives in the workshop GitLab group, as the brief requires. That's where CI runs and where reviewers look. A GitHub repo (`adithya-t3/larkmoor-assistant-as1056`) is kept as a second remote, with no CI.
