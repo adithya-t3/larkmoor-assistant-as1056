@@ -78,3 +78,8 @@ Never cut:
   - CI is now pinned to `oauth-m2m`, so sign-in errors name their cause.
   - The first real deploy created the pipeline, then failed because `ai-native-reviewers` doesn't exist in the workspace. The reviewer grant on the pipeline was dropped, since the brief only asks for reviewer access on the apps, Genie and dashboard.
   - The developer now gets CAN_MANAGE, because otherwise only the service principal can see what CI creates.
+- **4 Dec, milestones met:**
+  - **Skeleton** and **Data pipeline** are done, and **Reference tables** are done early. The first full CI deploy (commit `47a182f`) bound the schema, deployed and ran the pipeline.
+  - All 20 tables are built in `ai_workshop.as1056`, and the row-count checks pass.
+  - Read-only queries on the deployed tables match all 12 checked answers in `docs/findings-documents-and-data.md`. These include document 05's audit (5 breaches in Q3 FY2026) and the four combined questions.
+  - Next: the document index and the Genie Agent.
