@@ -53,6 +53,15 @@ def test_ci_service_principal_manages_bundle():
     assert re.fullmatch(r"[0-9a-f-]{36}", cfg["variables"]["deployer_sp"]["default"])
 
 
+def test_ci_binds_the_bundle_schema_before_deploy():
+    """The hand-made schema is adopted by CI, and the bind target matches the bundle's schema."""
+    cfg = load(ROOT / "databricks.yml")
+    full_name = f'{cfg["variables"]["catalog"]["default"]}.{cfg["variables"]["schema"]["default"]}'
+    script = "\n".join(load(ROOT / ".gitlab-ci.yml")["bundle_deploy"]["script"])
+    assert f'bind larkmoor_schema "{full_name}"' in script
+    assert script.index("bind larkmoor_schema") < script.index("databricks bundle deploy -t")
+
+
 def test_pipeline_uses_bundle_schema_and_serverless():
     cfg = load(ROOT / "resources" / "larkmoor_pipeline.pipeline.yml")
     pipeline = cfg["resources"]["pipelines"]["larkmoor_pipeline"]

@@ -47,6 +47,17 @@ bundle_deploy:
   <<: *databricks_cli
   stage: deploy
   script:
+    # ai_workshop.as1056 was created by hand before the first deploy (see docs/project-plan.md).
+    # Adopt it into this bundle's state once. Skipped when the bundle already manages it (it has an id),
+    # or when it doesn't exist yet (a fresh setup), in which case deploy creates it.
+    - |
+      if databricks bundle summary -t workshop -o json | python3 -c "import json,sys; sys.exit(0 if json.load(sys.stdin)['resources']['schemas']['larkmoor_schema'].get('id') else 1)"; then
+        echo "Schema already managed by the bundle."
+      elif databricks schemas get "ai_workshop.as1056" > /dev/null 2>&1; then
+        databricks bundle deployment bind larkmoor_schema "ai_workshop.as1056" -t workshop --auto-approve
+      else
+        echo "Schema does not exist yet; bundle deploy will create it."
+      fi
     - databricks bundle deploy -t workshop
     - databricks bundle run larkmoor_pipeline -t workshop
   resource_group: workshop

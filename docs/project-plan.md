@@ -59,3 +59,4 @@ Never cut:
 - **30 Nov:** the delivery date was set to 15 December, not four weeks after the workshop.
 - **3 Dec:** the workshop workspace has no `ai_native_workshop` catalog, so the bundle now targets `ai_workshop`. The `as1056` schema didn't exist, so the bundle now creates it on deploy rather than it being made by hand. The shared data volume isn't visible yet, and we've asked the workshop admins about it.
 - **3 Dec:** the code lives in the workshop GitLab group, as the brief requires. That's where CI runs and where reviewers look. A GitHub repo (`adithya-t3/larkmoor-assistant-as1056`) is kept as a second remote, with no CI.
+- **3 Dec:** `ai_workshop.as1056` was created by hand, not by the first CI deploy. This is the one manual step. Ownership then passed to the deploy service principal (`sp-ai-workspace-deploy`) so CI can manage it. The first CI deploy adopts it into the bundle with `databricks bundle deployment bind`; later deploys skip that step.
