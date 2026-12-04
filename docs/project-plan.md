@@ -83,3 +83,7 @@ Never cut:
   - All 20 tables are built in `ai_workshop.as1056`, and the row-count checks pass.
   - Read-only queries on the deployed tables match all 12 checked answers in `docs/findings-documents-and-data.md`. These include document 05's audit (5 breaches in Q3 FY2026) and the four combined questions.
   - Next: the document index and the Genie Agent.
+- **4 Dec, repo moved to the workshop GitLab group:**
+  - The code now lives at `gitlab.sigmoid.com/data-engineering/ai-native-workshop/adithya-t`, as the brief asks. The organisers created that project.
+  - The gitlab.com project is kept as the `gitlab-com` remote, with the first CI runs in its history.
+  - This project needs its own CI/CD variables and Reporter access for `ai-native-reviewers`.

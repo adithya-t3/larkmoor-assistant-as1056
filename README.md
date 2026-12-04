@@ -22,6 +22,7 @@ and is deployed only by the GitLab pipeline.
 
 | Item | Value |
 |---|---|
+| Code and CI | `https://gitlab.sigmoid.com/data-engineering/ai-native-workshop/adithya-t`, the project the workshop organisers created (the brief calls it `larkmoor-assistant-as1056`) |
 | Workspace | `https://adb-7405606500222207.7.azuredatabricks.net` |
 | Catalog | `ai_workshop`. The brief says `ai_native_workshop`, but the workshop workspace calls it `ai_workshop`. |
 | Schema | `ai_workshop.as1056`, owned by the deploy service principal and managed by the bundle (`resources/schema.yml`). It was created by hand once, and the first CI deploy adopts it with `bundle deployment bind`. If you're setting up from scratch, skip the hand step: the bundle creates the schema itself. |
