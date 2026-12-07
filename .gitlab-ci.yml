@@ -62,8 +62,21 @@ bundle_deploy:
       else
         echo "Schema does not exist yet; bundle deploy will create it."
       fi
-    - databricks bundle deploy -t workshop
-    - databricks bundle run larkmoor_pipeline -t workshop
+    # The search index reads doc_chunks, which only exists once the pipeline has run. On a fresh
+    # setup (doc_chunks missing), the first deploy creates everything up to the index and stops there;
+    # the pipeline then builds doc_chunks and a second deploy creates the index, which syncs itself.
+    # Every later run deploys once, refreshes the tables, then syncs the index from doc_chunks.
+    - |
+      if databricks tables exists "ai_workshop.as1056.doc_chunks" -o json | grep -q '"table_exists": *true'; then
+        databricks bundle deploy -t workshop
+        databricks bundle run larkmoor_pipeline -t workshop
+        databricks vector-search-indexes sync-index "ai_workshop.as1056.doc_chunks_index"
+      else
+        echo "doc_chunks doesn't exist yet: deploying, building the tables, then deploying again to create the search index."
+        databricks bundle deploy -t workshop || echo "First deploy stopped before the search index, as expected on a fresh setup."
+        databricks bundle run larkmoor_pipeline -t workshop
+        databricks bundle deploy -t workshop
+      fi
   resource_group: workshop
   environment:
     name: workshop

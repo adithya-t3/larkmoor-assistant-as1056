@@ -19,6 +19,16 @@ variables:
     # The volume is not managed by this bundle, and nothing in the project writes to it.
     description: Folder with the five Larkmoor CSVs.
     default: /Volumes/ai_workshop/as1056/larkmoor_data/tables
+  documents_path:
+    description: Folder with the ten Larkmoor PDFs, parsed by the pipeline into doc_chunks.
+    default: /Volumes/ai_workshop/as1056/larkmoor_data/pdfs
+  warehouse_id:
+    # The workshop's Serverless Starter Warehouse (round 5, Q6). Genie runs its queries here.
+    description: SQL warehouse used by the Genie Agent.
+    default: 7bbe2fca8b4e88bd
+  embedding_model:
+    description: Databricks-hosted embedding endpoint for the document index (round 5, Q2).
+    default: databricks-gte-large-en
   reviewers_group:
     # Not yet in the workshop workspace (4 Dec). It's granted on the apps, Genie and dashboard
     # once they exist and the organisers have created the group.

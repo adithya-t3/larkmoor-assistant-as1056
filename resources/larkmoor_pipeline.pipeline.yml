@@ -1,5 +1,5 @@
-# Lakeflow pipeline: loads the five CSVs from the shared volume and builds the
-# gold tables used by the Genie Agent and the AI/BI dashboard.
+# Lakeflow pipeline: loads the five CSVs and builds the gold tables used by the Genie Agent
+# and the AI/BI dashboard, and parses the ten PDFs into doc_chunks for the AI Search index.
 resources:
   pipelines:
     larkmoor_pipeline:
@@ -12,6 +12,7 @@ resources:
       root_path: ../src/pipeline
       configuration:
         source_path: ${var.source_path}
+        documents_path: ${var.documents_path}
         # Reference CSVs deploy with the bundle's files (src/pipeline/reference/).
         reference_path: ${workspace.file_path}/src/pipeline/reference
       libraries:

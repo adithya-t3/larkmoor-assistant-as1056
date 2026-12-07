@@ -1,0 +1,15 @@
+# Genie Agent over the 9 gold tables (round 5, Q5-Q6).
+# The deploy service principal (sp-ai-workspace-deploy) needs the Databricks SQL access
+# entitlement and CAN USE on the warehouse; the workspace admins granted both on 7 Dec.
+# TODO: once the organisers create ai-native-reviewers in the workspace, add under the space:
+#   permissions:
+#     - group_name: ${var.reviewers_group}
+#       level: CAN_RUN
+# The space itself is src/genie/larkmoor.geniespace.json, built by src/genie/build_space.py.
+resources:
+  genie_spaces:
+    larkmoor_genie:
+      title: Larkmoor sales data (${var.schema})
+      description: Net revenue, units, promotions and policy checks, prices, allergens and rebates for Larkmoor Foods. Built from the gold tables in ${var.catalog}.${var.schema}.
+      warehouse_id: ${var.warehouse_id}
+      file_path: ../src/genie/larkmoor.geniespace.json

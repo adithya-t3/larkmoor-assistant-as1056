@@ -4,8 +4,8 @@ A chat assistant, MCP server and dashboard that answer Larkmoor Foods' commercia
 questions from its company documents and sales data. Everything runs on Databricks
 and is deployed only by the GitLab pipeline.
 
-> Status: **week 1 scaffold.** The data pipeline is in place. Document indexing,
-> Genie Agent, chatbot app, MCP app and dashboard are still to come.
+> Status (7 Dec): the data pipeline, reference tables, document search index and Genie Agent
+> are in place. The chatbot app, MCP app and dashboard are still to come.
 
 ## What's in the repo
 
@@ -13,8 +13,11 @@ and is deployed only by the GitLab pipeline.
 |---|---|
 | `databricks.yml` | Bundle definition: variables and the single `workshop` target |
 | `resources/schema.yml` | The participant schema, created by the bundle |
-| `resources/larkmoor_pipeline.pipeline.yml` | Lakeflow pipeline that loads the CSVs and builds the gold tables |
-| `src/pipeline/transformations/` | Pipeline SQL: `01_load_tables.sql` (5 source tables, failing on null key columns), `02_gold_sales.sql`, `03_gold_aggregates.sql`, `04_checks.sql` (row counts must match the brief) |
+| `resources/larkmoor_pipeline.pipeline.yml` | Lakeflow pipeline that loads the CSVs, builds the gold tables and parses the PDFs |
+| `resources/doc_search.yml` | AI Search endpoint `larkmoor-as1056` and the index `doc_chunks_index` over the documents |
+| `resources/larkmoor_genie.yml` | Genie Agent over the gold tables, on the Serverless Starter Warehouse. The deploy service principal needs Databricks SQL access and CAN USE on that warehouse. |
+| `src/pipeline/transformations/` | Pipeline SQL: `01_load_tables.sql` (5 source tables, failing on null key columns), `02_gold_sales.sql`, `03_gold_aggregates.sql`, `04_checks.sql` (row counts must match the brief), `05_reference.sql` and `06_policy_checks.sql` (rules from the documents), `07_documents.sql` (PDF parsing and chunking) |
+| `src/genie/` | The Genie Agent definition: `build_space.py` (tables, instructions, 8 example SQLs, 8 benchmarks) writes `larkmoor.geniespace.json` |
 | `tests/` | Unit tests run in CI (no workspace needed) |
 | `.gitlab-ci.yml` | CI: tests on every push, validate + deploy on `main` |
 
@@ -43,6 +46,11 @@ and is deployed only by the GitLab pipeline.
 | `gold_rebate_quarterly` | distributor × quarter | volume rebate earned (Northline only has an agreement) |
 | `gold_product_allergens`, `gold_product_specs` | product (× allergen) | allergens, shelf life, storage |
 | `check_source_row_counts` | one row | fails the pipeline if source row counts differ from the brief |
+| `ref_documents` | document | the ten PDFs and the titles answers cite them by |
+| `doc_parsed`, `doc_elements` | PDF, parsed element | `ai_parse_document` output, including scanned document 08 |
+| `doc_chunks` | section within a page, or one table | source of the AI Search index; each chunk starts with "document title, page N, section" |
+
+The index `doc_chunks_index` (on endpoint `larkmoor-as1056`) embeds `chunk_text` with `databricks-gte-large-en` and is synced by CI after every pipeline run. On a fresh setup, CI deploys twice: the index can only be created once the pipeline has built `doc_chunks`.
 
 Policy rules live in `src/pipeline/reference/` as CSVs, each row citing its document and page. To change a rule, edit the CSV and push. `docs/adr/0001-document-rules-as-reference-tables.md` explains why. The chatbot's answer rules are in `src/agent/answer_rules.md`.
 

@@ -1,0 +1,31 @@
+# AI Search over the company documents (round 5, Q1-Q4).
+# The pipeline parses the ten PDFs into doc_chunks; this index embeds chunk_text with a
+# Databricks-hosted model and syncs from doc_chunks. CI triggers a sync after each pipeline run.
+resources:
+  vector_search_endpoints:
+    larkmoor_search:
+      # Our own endpoint, named after the schema because the deploy identity is shared.
+      name: larkmoor-${var.schema}
+      endpoint_type: STANDARD
+
+  vector_search_indexes:
+    doc_chunks_index:
+      name: ${var.catalog}.${var.schema}.doc_chunks_index
+      endpoint_name: ${resources.vector_search_endpoints.larkmoor_search.name}
+      index_type: DELTA_SYNC
+      primary_key: chunk_id
+      delta_sync_index_spec:
+        # doc_chunks is a materialized view built by larkmoor_pipeline, with change data feed on.
+        # Referencing the pipeline makes deploy update the pipeline before it touches the index.
+        source_table: ${resources.pipelines.larkmoor_pipeline.catalog}.${resources.pipelines.larkmoor_pipeline.schema}.doc_chunks
+        pipeline_type: TRIGGERED
+        embedding_source_columns:
+          - name: chunk_text
+            embedding_model_endpoint_name: ${var.embedding_model}
+        columns_to_sync:
+          - chunk_id
+          - chunk_text
+          - source_document
+          - source_page
+          - section
+          - is_table

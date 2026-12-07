@@ -59,11 +59,19 @@ Never cut:
   - Price endings are checked, and the price-ladder rule is skipped.
   - Discrepancies are handled by an agent instruction only (`src/agent/answer_rules.md`).
 - **Reference tables status.** Claude drafted all five CSVs on 3 Dec, and a script checked the product specs against document 07's text. **Each row still needs checking by hand against its cited page.** Log every correction in the Decision Log.
+- **Document index and Genie (round 5, 7 Dec).**
+  - Our own AI Search endpoint, `larkmoor-as1056` (STANDARD). To be confirmed with the organisers, since every participant deploys as the same service principal.
+  - Embeddings from `databricks-gte-large-en`, computed by Databricks.
+  - One chunk per section within a page, each table a chunk of its own, and every chunk starting with "document title, page N, section".
+  - A Delta Sync index on the `doc_chunks` materialized view, synced by CI after each pipeline run.
+  - Genie over the 9 gold tables, with one text instruction, 8 example SQLs and the brief's T1-T4 and C1-C4 as benchmarks. Column descriptions come from the tables' own comments.
+  - Genie runs on the existing Serverless Starter Warehouse, `7bbe2fca8b4e88bd`.
 - **MCP client.** The MCP server is built and demonstrated from Claude Code. The README lists connecting from the Claude desktop app as a possible next step.
 
 ## Waiting on others
 
-- **Workshop organisers:** the `ai-native-reviewers` group doesn't exist in the workshop workspace yet (4 Dec). It's needed before the apps, Genie and dashboard can be shared.
+- **Workshop organisers:** they're creating the `ai-native-reviewers` group in the workshop workspace (7 Dec) and will tell us when it's there. It's needed before the apps, Genie and dashboard can be shared.
+- **Workshop organisers:** confirm that each participant may run their own AI Search endpoint.
 
 ## What changed along the way
 
@@ -86,4 +94,10 @@ Never cut:
 - **4 Dec, repo moved to the workshop GitLab group:**
   - The code now lives at `gitlab.sigmoid.com/data-engineering/ai-native-workshop/adithya-t`, as the brief asks. The organisers created that project.
   - The gitlab.com project is kept as the `gitlab-com` remote, with the first CI runs in its history.
-  - This project needs its own CI/CD variables and Reporter access for `ai-native-reviewers`.
+  - Its CI/CD variables are set and a reviewers group has Reporter access.
+  - The first pipelines waited for a runner. Untagged jobs run on the shared `vm-gitlab-runner` runner, so no `tags:` were needed. Pipeline 7476 deployed successfully.
+- **7 Dec, document index built, Genie defined:**
+  - The pipeline parses all ten PDFs with `ai_parse_document`, including scanned document 08. A read-only dry run on the warehouse gave about 80 chunks, each citing its document and page.
+  - The search endpoint and index are in `resources/doc_search.yml`. CI creates the index once `doc_chunks` exists, then syncs it after every pipeline run.
+  - The Genie definition is in `src/genie/`. All 8 benchmark queries return the expected answers from `docs/findings-documents-and-data.md` when run on the deployed tables.
+  - The workspace admins gave the deploy service principal Databricks SQL access and CAN USE on the warehouse, so Genie deploys with everything else. Reviewer access waits for `ai-native-reviewers`.

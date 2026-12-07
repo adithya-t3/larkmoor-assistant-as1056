@@ -1,0 +1,319 @@
+{
+  "version": 2,
+  "config": {
+    "sample_questions": [
+      {
+        "id": "a1000000000000000000000000000001",
+        "question": [
+          "What was net revenue by quarter in FY2026?"
+        ]
+      },
+      {
+        "id": "a1000000000000000000000000000002",
+        "question": [
+          "Which promotions broke the trade promotion policy in Q3 FY2026?"
+        ]
+      },
+      {
+        "id": "a1000000000000000000000000000003",
+        "question": [
+          "Which products contain peanuts?"
+        ]
+      },
+      {
+        "id": "a1000000000000000000000000000004",
+        "question": [
+          "What rebate did Northline earn last quarter?"
+        ]
+      }
+    ]
+  },
+  "data_sources": {
+    "tables": [
+      {
+        "identifier": "ai_workshop.as1056.gold_distributor_quarterly"
+      },
+      {
+        "identifier": "ai_workshop.as1056.gold_product_allergens"
+      },
+      {
+        "identifier": "ai_workshop.as1056.gold_product_pricing"
+      },
+      {
+        "identifier": "ai_workshop.as1056.gold_product_specs"
+      },
+      {
+        "identifier": "ai_workshop.as1056.gold_promotion_compliance"
+      },
+      {
+        "identifier": "ai_workshop.as1056.gold_promotions"
+      },
+      {
+        "identifier": "ai_workshop.as1056.gold_rebate_quarterly"
+      },
+      {
+        "identifier": "ai_workshop.as1056.gold_revenue_quarterly"
+      },
+      {
+        "identifier": "ai_workshop.as1056.gold_sales"
+      }
+    ]
+  },
+  "instructions": {
+    "text_instructions": [
+      {
+        "id": "b2000000000000000000000000000001",
+        "content": [
+          "You answer questions about Larkmoor Foods' sales, promotions, prices and products.\n\nTerms\n- Revenue means net revenue (net_revenue_usd = gross revenue minus promotional discount) unless the user says gross.\n- The financial year is the calendar year: FY2026 = 2026. Q1 = Jan-Mar, Q2 = Apr-Jun, Q3 = Jul-Sep, Q4 = Oct-Dec.\n- A sales week counts in the month, quarter and year of its week_start (the Monday). Filter on fiscal_year, fiscal_quarter or month_start, never on dates inside the week.\n- Channel is Retail (57 partner stores) or E-commerce (3 Larkmoor Online stores, one per region). Larkmoor Online counts as one store; the three rows are its regional records.\n- Product names in gold_sales have no pack size; pack_size is a separate column. Match names with ILIKE when the user gives part of a name.\n\nPolicy questions\n- \"Broke the policy\" or \"breach\" means gold_promotion_compliance rows with result = 'Breach'. A breach is reported in the quarter the promotion started (start_fiscal_year, start_fiscal_quarter).\n- The 6-week request rule is always 'Cannot check': the data has no request dates. Say so rather than calling anything a breach of it.\n- A product above its category's list price ceiling is allowed with written approval, and the approvals aren't in the data. Say \"above the ceiling, approval unknown\", never \"breach\".\n- Volume rebates come from gold_rebate_quarterly. Only Northline Distribution (D01) has an agreement; for any other distributor say there is no agreement in the documents.\n\nAnswers\n- When a result row has source_document and source_page, give them so the user can check the page.\n- Show money as US dollars with two decimals, and give the period you used.\n- The data covers Larkmoor's own sales only. There is no competitor, market share, cost or margin data: say so rather than guessing.\n"
+        ]
+      }
+    ],
+    "example_question_sqls": [
+      {
+        "id": "b2000000000000000000000000000002",
+        "question": [
+          "What was net revenue in Q3 FY2026?"
+        ],
+        "sql": [
+          "SELECT SUM(net_revenue_usd) AS net_revenue_usd\n",
+          "FROM ai_workshop.as1056.gold_sales\n",
+          "WHERE fiscal_year = 2026 AND fiscal_quarter = 3"
+        ]
+      },
+      {
+        "id": "b2000000000000000000000000000003",
+        "question": [
+          "Net revenue by region in FY2026, highest first"
+        ],
+        "sql": [
+          "SELECT region, SUM(net_revenue_usd) AS net_revenue_usd\n",
+          "FROM ai_workshop.as1056.gold_sales\n",
+          "WHERE fiscal_year = 2026\n",
+          "GROUP BY region\n",
+          "ORDER BY net_revenue_usd DESC"
+        ]
+      },
+      {
+        "id": "b2000000000000000000000000000004",
+        "question": [
+          "How many units of Brookfizz Raspberry Lime did the North sell in March 2026?"
+        ],
+        "sql": [
+          "SELECT product_name, pack_size, SUM(units) AS units\n",
+          "FROM ai_workshop.as1056.gold_sales\n",
+          "WHERE product_name ILIKE '%Brookfizz Raspberry Lime%'\n",
+          "  AND region = 'North'\n",
+          "  AND month_start = DATE'2026-03-01'\n",
+          "GROUP BY product_name, pack_size"
+        ]
+      },
+      {
+        "id": "b2000000000000000000000000000005",
+        "question": [
+          "Top 5 products by net revenue in Q3 FY2026"
+        ],
+        "sql": [
+          "SELECT sku, product_name, pack_size, SUM(net_revenue_usd) AS net_revenue_usd\n",
+          "FROM ai_workshop.as1056.gold_sales\n",
+          "WHERE fiscal_year = 2026 AND fiscal_quarter = 3\n",
+          "GROUP BY sku, product_name, pack_size\n",
+          "ORDER BY net_revenue_usd DESC\n",
+          "LIMIT 5"
+        ]
+      },
+      {
+        "id": "b2000000000000000000000000000006",
+        "question": [
+          "Which promotions that started in Q3 FY2026 broke the trade promotion policy?"
+        ],
+        "sql": [
+          "SELECT promo_id, product_name, region, start_date, end_date, rule, detail, source_document, source_page\n",
+          "FROM ai_workshop.as1056.gold_promotion_compliance\n",
+          "WHERE start_fiscal_year = 2026 AND start_fiscal_quarter = 3\n",
+          "  AND result = 'Breach'\n",
+          "ORDER BY promo_id, rule"
+        ]
+      },
+      {
+        "id": "b2000000000000000000000000000007",
+        "question": [
+          "Net revenue from products containing milk in Q3 FY2026"
+        ],
+        "sql": [
+          "SELECT SUM(s.net_revenue_usd) AS net_revenue_usd\n",
+          "FROM ai_workshop.as1056.gold_sales s\n",
+          "WHERE s.fiscal_year = 2026 AND s.fiscal_quarter = 3\n",
+          "  AND s.sku IN (SELECT sku FROM ai_workshop.as1056.gold_product_allergens WHERE allergen = 'Milk')"
+        ]
+      },
+      {
+        "id": "b2000000000000000000000000000008",
+        "question": [
+          "Which products are listed above their category's price ceiling?"
+        ],
+        "sql": [
+          "SELECT sku, product_name, category, list_price_usd, list_price_ceiling_usd, ceiling_approval, source_document, source_page\n",
+          "FROM ai_workshop.as1056.gold_product_pricing\n",
+          "WHERE above_ceiling\n",
+          "ORDER BY category, sku"
+        ]
+      },
+      {
+        "id": "b2000000000000000000000000000009",
+        "question": [
+          "What volume rebate did Northline earn in each quarter of FY2025?"
+        ],
+        "sql": [
+          "SELECT quarter_label, qualifying_volume_usd, tier, rebate_rate_pct, rebate_usd, source_document, source_page\n",
+          "FROM ai_workshop.as1056.gold_rebate_quarterly\n",
+          "WHERE distributor_id = 'D01' AND fiscal_year = 2025\n",
+          "ORDER BY fiscal_quarter"
+        ]
+      }
+    ]
+  },
+  "benchmarks": {
+    "questions": [
+      {
+        "id": "a1000000000000000000000000000005",
+        "question": [
+          "What was net revenue in Q2 FY2026?"
+        ],
+        "answer": [
+          {
+            "format": "SQL",
+            "content": [
+              "SELECT SUM(net_revenue_usd) AS net_revenue_usd\n",
+              "FROM ai_workshop.as1056.gold_sales\n",
+              "WHERE fiscal_year = 2026 AND fiscal_quarter = 2"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "a1000000000000000000000000000006",
+        "question": [
+          "Which region had the highest net revenue in FY2025?"
+        ],
+        "answer": [
+          {
+            "format": "SQL",
+            "content": [
+              "SELECT region, SUM(net_revenue_usd) AS net_revenue_usd\n",
+              "FROM ai_workshop.as1056.gold_sales\n",
+              "WHERE fiscal_year = 2025\n",
+              "GROUP BY region\n",
+              "ORDER BY net_revenue_usd DESC\n",
+              "LIMIT 1"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "a1000000000000000000000000000007",
+        "question": [
+          "How many units of Kettlebright Sea Salt Kettle Chips 150 g were sold in the West in August 2026?"
+        ],
+        "answer": [
+          {
+            "format": "SQL",
+            "content": [
+              "SELECT SUM(units) AS units\n",
+              "FROM ai_workshop.as1056.gold_sales\n",
+              "WHERE product_name = 'Kettlebright Sea Salt Kettle Chips' AND pack_size = '150 g'\n",
+              "  AND region = 'West'\n",
+              "  AND month_start = DATE'2026-08-01'"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "a1000000000000000000000000000008",
+        "question": [
+          "What were the top 3 products by net revenue in Q1 FY2026?"
+        ],
+        "answer": [
+          {
+            "format": "SQL",
+            "content": [
+              "SELECT sku, product_name, pack_size, SUM(net_revenue_usd) AS net_revenue_usd\n",
+              "FROM ai_workshop.as1056.gold_sales\n",
+              "WHERE fiscal_year = 2026 AND fiscal_quarter = 1\n",
+              "GROUP BY sku, product_name, pack_size\n",
+              "ORDER BY net_revenue_usd DESC\n",
+              "LIMIT 3"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "a1000000000000000000000000000009",
+        "question": [
+          "Which promotions that started in Q2 FY2026 broke the trade promotion policy?"
+        ],
+        "answer": [
+          {
+            "format": "SQL",
+            "content": [
+              "SELECT promo_id, rule, detail\n",
+              "FROM ai_workshop.as1056.gold_promotion_compliance\n",
+              "WHERE start_fiscal_year = 2026 AND start_fiscal_quarter = 2\n",
+              "  AND result = 'Breach'\n",
+              "ORDER BY promo_id"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "a100000000000000000000000000000a",
+        "question": [
+          "What was net revenue from products containing peanuts in Q2 FY2026?"
+        ],
+        "answer": [
+          {
+            "format": "SQL",
+            "content": [
+              "SELECT SUM(net_revenue_usd) AS net_revenue_usd\n",
+              "FROM ai_workshop.as1056.gold_sales\n",
+              "WHERE fiscal_year = 2026 AND fiscal_quarter = 2\n",
+              "  AND sku IN (SELECT sku FROM ai_workshop.as1056.gold_product_allergens WHERE allergen = 'Peanuts')"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "a100000000000000000000000000000b",
+        "question": [
+          "Which products are listed above their category's list price ceiling?"
+        ],
+        "answer": [
+          {
+            "format": "SQL",
+            "content": [
+              "SELECT sku, product_name, list_price_usd, list_price_ceiling_usd\n",
+              "FROM ai_workshop.as1056.gold_product_pricing\n",
+              "WHERE above_ceiling\n",
+              "ORDER BY sku"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "a100000000000000000000000000000c",
+        "question": [
+          "What volume rebate did Northline earn in Q2 FY2026?"
+        ],
+        "answer": [
+          {
+            "format": "SQL",
+            "content": [
+              "SELECT qualifying_volume_usd, rebate_rate_pct, rebate_usd\n",
+              "FROM ai_workshop.as1056.gold_rebate_quarterly\n",
+              "WHERE distributor_id = 'D01' AND fiscal_year = 2026 AND fiscal_quarter = 2"
+            ]
+          }
+        ]
+      }
+    ]
+  }
+}

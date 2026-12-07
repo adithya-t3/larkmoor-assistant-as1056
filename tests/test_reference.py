@@ -18,14 +18,16 @@ def rows(name: str) -> list[dict]:
 
 
 def test_every_reference_row_cites_a_document_page():
-    for path in REF_DIR.glob("*.csv"):
+    for path in REF_DIR.glob("ref_*.csv"):
+        if path.name == "ref_documents.csv":  # the list of documents itself
+            continue
         for row in rows(path.name):
             assert re.fullmatch(r"\d{2} .+", row["source_document"]), f"{path.name}: {row}"
             assert row["source_page"].isdigit(), f"{path.name}: {row}"
 
 
 def test_every_reference_csv_is_loaded_by_the_pipeline_and_back():
-    sql = (ROOT / "src" / "pipeline" / "transformations" / "05_reference.sql").read_text()
+    sql = "\n".join(p.read_text() for p in (ROOT / "src" / "pipeline" / "transformations").glob("*.sql"))
     loaded = set(re.findall(r"\$\{reference_path\}/(\w+\.csv)", sql))
     assert loaded == {p.name for p in REF_DIR.glob("*.csv")}
 

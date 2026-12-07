@@ -11,7 +11,8 @@ GOLD_TABLES = {
     "gold_promotion_compliance", "gold_product_pricing", "gold_rebate_quarterly",
     "gold_product_allergens", "gold_product_specs",
 }
-REFERENCE_TABLES = {"ref_promotion_limits", "ref_price_ceilings", "ref_price_endings", "ref_rebate_tiers", "ref_product_specs"}
+REFERENCE_TABLES = {"ref_promotion_limits", "ref_price_ceilings", "ref_price_endings", "ref_rebate_tiers", "ref_product_specs", "ref_documents"}
+DOCUMENT_TABLES = {"doc_parsed", "doc_elements", "doc_chunks"}
 
 MV_RE = re.compile(r"CREATE OR REFRESH MATERIALIZED VIEW\s+(\w+)", re.IGNORECASE)
 
@@ -33,7 +34,7 @@ BRIEF_ROW_COUNTS = {"sales": 165984, "products": 40, "stores": 60, "promotions":
 
 def test_all_tables_defined_once():
     names = MV_RE.findall(all_sql())
-    assert sorted(names) == sorted(SOURCE_TABLES | GOLD_TABLES | CHECK_TABLES | REFERENCE_TABLES)
+    assert sorted(names) == sorted(SOURCE_TABLES | GOLD_TABLES | CHECK_TABLES | REFERENCE_TABLES | DOCUMENT_TABLES)
 
 
 def test_policy_check_rows_cite_their_source():
