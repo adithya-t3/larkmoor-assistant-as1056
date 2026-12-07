@@ -60,7 +60,7 @@ Never cut:
   - Discrepancies are handled by an agent instruction only (`src/agent/answer_rules.md`).
 - **Reference tables status.** Claude drafted all five CSVs on 3 Dec, and a script checked the product specs against document 07's text. **Each row still needs checking by hand against its cited page.** Log every correction in the Decision Log.
 - **Document index and Genie (round 5, 7 Dec).**
-  - Our own AI Search endpoint, `larkmoor-as1056` (STANDARD). To be confirmed with the organisers, since every participant deploys as the same service principal.
+  - Our own AI Search endpoint, `larkmoor-as1056` (STANDARD). Decided 7 Dec: we keep it unless the organisers give a shared endpoint. Then the index moves there (one line in `resources/doc_search.yml`, plus removing our endpoint) and is rebuilt, which takes about 15 minutes.
   - Embeddings from `databricks-gte-large-en`, computed by Databricks.
   - One chunk per section within a page, each table a chunk of its own, and every chunk starting with "document title, page N, section".
   - A Delta Sync index on the `doc_chunks` materialized view, synced by CI after each pipeline run.
@@ -71,7 +71,7 @@ Never cut:
 ## Waiting on others
 
 - **Workshop admins:** `ai-native-reviewers` needs USE CATALOG on `ai_workshop` and CAN USE on warehouse `7bbe2fca8b4e88bd` to use Genie. Neither is ours to grant, and on 7 Dec the catalog only granted `sg-ai-workshop-users` (all privileges) and `account users` (browse).
-- **Workshop organisers:** confirm that each participant may run their own AI Search endpoint.
+- **Workshop organisers:** they may name a shared AI Search endpoint. Their 7 Dec reply was about the SQL warehouse: use the existing Serverless Starter Warehouse for Genie, not a dedicated one, to keep costs down. We already do.
 
 ## What changed along the way
 
