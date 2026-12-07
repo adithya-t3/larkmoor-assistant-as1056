@@ -30,8 +30,8 @@ variables:
     description: Databricks-hosted embedding endpoint for the document index (round 5, Q2).
     default: databricks-gte-large-en
   reviewers_group:
-    # Not yet in the workshop workspace (4 Dec). It's granted on the apps, Genie and dashboard
-    # once they exist and the organisers have created the group.
+    # Created by the organisers on 7 Dec. Granted on the schema (read only), Genie, and later the
+    # apps and dashboard, at the level the brief asks for.
     description: Workspace group that reviews the submission.
     default: ai-native-reviewers
   developer:

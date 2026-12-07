@@ -70,7 +70,7 @@ Never cut:
 
 ## Waiting on others
 
-- **Workshop organisers:** they're creating the `ai-native-reviewers` group in the workshop workspace (7 Dec) and will tell us when it's there. It's needed before the apps, Genie and dashboard can be shared.
+- **Workshop admins:** `ai-native-reviewers` needs USE CATALOG on `ai_workshop` and CAN USE on warehouse `7bbe2fca8b4e88bd` to use Genie. Neither is ours to grant, and on 7 Dec the catalog only granted `sg-ai-workshop-users` (all privileges) and `account users` (browse).
 - **Workshop organisers:** confirm that each participant may run their own AI Search endpoint.
 
 ## What changed along the way
@@ -101,3 +101,9 @@ Never cut:
   - The search endpoint and index are in `resources/doc_search.yml`. CI creates the index once `doc_chunks` exists, then syncs it after every pipeline run.
   - The Genie definition is in `src/genie/`. All 8 benchmark queries return the expected answers from `docs/findings-documents-and-data.md` when run on the deployed tables.
   - The workspace admins gave the deploy service principal Databricks SQL access and CAN USE on the warehouse, so Genie deploys with everything else. Reviewer access waits for `ai-native-reviewers`.
+- **7 Dec, milestone met: Document index and Genie.**
+  - CI deployed commit `4000da2` and passed, taking the fresh-setup path: deploy, run the pipeline, deploy again.
+  - `doc_chunks_index` is online with 79 chunks. Test searches for the Class I recall time and the Beverages maximum discount found the right page and section (08 p1 "3. Recall classes", 02 p2 "3.1 Maximum discount").
+  - Genie's benchmark evaluation scored 8 of 8 on the brief's T1–T4 and C1–C4.
+  - Next: the chatbot app.
+- **7 Dec, reviewers:** the organisers created `ai-native-reviewers` in the workspace. The bundle now grants it USE SCHEMA and SELECT on `ai_workshop.as1056` and CAN RUN on the Genie Agent. The apps and dashboard get their grants when they're built.

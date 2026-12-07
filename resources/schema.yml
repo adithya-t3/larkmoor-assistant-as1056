@@ -6,3 +6,9 @@ resources:
       catalog_name: ${var.catalog}
       name: ${var.schema}
       comment: Larkmoor sales assistant (${var.schema}). Managed by the bundle; deploy via GitLab only.
+      # Reviewers read the tables through Genie, which runs queries as the person asking.
+      grants:
+        - principal: ${var.reviewers_group}
+          privileges:
+            - USE_SCHEMA
+            - SELECT
