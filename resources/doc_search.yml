@@ -22,10 +22,6 @@ resources:
         embedding_source_columns:
           - name: chunk_text
             embedding_model_endpoint_name: ${var.embedding_model}
-        columns_to_sync:
-          - chunk_id
-          - chunk_text
-          - source_document
-          - source_page
-          - section
-          - is_table
+        # No columns_to_sync: every column of doc_chunks is synced, which is what we want. The index
+        # API doesn't return columns_to_sync, so with it set CLI 1.28 sees a change on every deploy
+        # and tries to recreate the index.

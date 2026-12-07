@@ -77,7 +77,7 @@ def test_index_syncs_from_doc_chunks_with_hosted_embeddings():
     assert spec["pipeline_type"] == "TRIGGERED"
     assert spec["embedding_source_columns"] == [
         {"name": "chunk_text", "embedding_model_endpoint_name": "${var.embedding_model}"}]
-    assert {"source_document", "source_page", "chunk_text"} <= set(spec["columns_to_sync"])
+    assert "columns_to_sync" not in spec, "the CLI would recreate the index on every deploy"
 
 
 def test_search_endpoint_is_our_own():

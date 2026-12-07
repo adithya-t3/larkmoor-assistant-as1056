@@ -107,3 +107,4 @@ Never cut:
   - Genie's benchmark evaluation scored 8 of 8 on the brief's T1–T4 and C1–C4.
   - Next: the chatbot app.
 - **7 Dec, reviewers:** the organisers created `ai-native-reviewers` in the workspace. The bundle now grants it USE SCHEMA and SELECT on `ai_workshop.as1056` and CAN RUN on the Genie Agent. The apps and dashboard get their grants when they're built.
+  - The first deploy of this stopped: the CLI wanted to recreate the search index because `columns_to_sync` is set in the bundle but the index API never returns it. Dropping the field (`doc_chunks` holds only the six columns we want) fixed it, checked with `bundle plan` against CI's own deployment state.
