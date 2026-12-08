@@ -12,3 +12,9 @@ resources:
           privileges:
             - USE_SCHEMA
             - SELECT
+        # The MCP server app runs the tools as its own service principal: it reads the
+        # document index and, through Genie, the gold tables.
+        - principal: ${resources.apps.mcp_app.service_principal_client_id}
+          privileges:
+            - USE_SCHEMA
+            - SELECT

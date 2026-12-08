@@ -1,0 +1,179 @@
+"""Tests for the two apps: the MCP tools (with fake Databricks clients), the chatbot's
+instructions, the apps' bundle config, and the post-deploy smoke checks. No workspace needed."""
+import asyncio
+import importlib
+import sys
+from pathlib import Path
+from types import SimpleNamespace as NS
+
+import pytest
+import yaml
+
+ROOT = Path(__file__).resolve().parents[1]
+MCP_DIR = ROOT / "src" / "apps" / "mcp_server"
+CHAT_DIR = ROOT / "src" / "apps" / "chat"
+sys.path[:0] = [str(MCP_DIR), str(CHAT_DIR), str(ROOT / "scripts")]
+
+tools = importlib.import_module("server.larkmoor_tools")
+
+
+# --- search_documents ----------------------------------------------------------------------
+
+class FakeApi:
+    def __init__(self, rows):
+        self.rows, self.calls = rows, []
+
+    def do(self, method, path, body=None):
+        self.calls.append((method, path, body))
+        cols = ["chunk_id", "source_document", "source_page", "section", "chunk_text", "score"]
+        return {"manifest": {"columns": [{"name": c} for c in cols]}, "result": {"data_array": self.rows}}
+
+
+def test_search_results_carry_a_citable_source():
+    api = FakeApi([["c1", "08 Returns and recall procedure", 1, "3. Recall classes", "Class I: 4 hours", 0.99]])
+    out = tools.search_documents(NS(api_client=api), "Class I recall", 3)
+    assert out["results"][0]["source"] == "08 Returns and recall procedure, page 1"
+    assert out["results"][0]["text"] == "Class I: 4 hours"
+    method, path, body = api.calls[0]
+    assert path == f"/api/2.0/vector-search/indexes/{tools.INDEX_NAME}/query"
+    assert body["query_type"] == "HYBRID" and body["num_results"] == 3
+
+
+def test_search_result_count_is_bounded():
+    api = FakeApi([])
+    tools.search_documents(NS(api_client=api), "q", 500)
+    tools.search_documents(NS(api_client=api), "q", 0)
+    assert [c[2]["num_results"] for c in api.calls] == [tools.MAX_RESULTS, 1]
+
+
+# --- ask_genie -----------------------------------------------------------------------------
+
+def fake_genie(sql, rows, text=None):
+    attachment = NS(attachment_id="a1", text=NS(content=text) if text else None,
+                    query=NS(query=sql, description="Net revenue") if sql else None)
+    message = NS(id="m1", conversation_id="c1", attachments=[attachment])
+    statement = NS(manifest=NS(schema=NS(columns=[NS(name="net_revenue_usd")])), result=NS(data_array=rows))
+    return NS(genie=NS(start_conversation_and_wait=lambda space, q: message,
+                       get_message_attachment_query_result=lambda *a: NS(statement_response=statement)))
+
+
+def test_genie_answer_names_its_tables(monkeypatch):
+    monkeypatch.setattr(tools, "GENIE_SPACE_ID", "space")
+    sql = "SELECT SUM(net_revenue_usd) FROM `ai_workshop`.`as1056`.`gold_sales` WHERE fiscal_quarter = 2"
+    out = tools.ask_genie(fake_genie(sql, [["11562551.25"]], "Net revenue was $11,562,551.25"), "Q2 revenue?")
+    assert out["tables"] == ["gold_sales"]
+    assert out["sources"] == ["table ai_workshop.as1056.gold_sales"]
+    assert out["rows"] == [["11562551.25"]] and out["sql"] == sql
+
+
+def test_genie_rows_are_capped(monkeypatch):
+    monkeypatch.setattr(tools, "GENIE_SPACE_ID", "space")
+    out = tools.ask_genie(fake_genie("SELECT * FROM gold_sales", [[i] for i in range(80)]), "all rows")
+    assert out["row_count"] == 80 and len(out["rows"]) == tools.MAX_ROWS and out["truncated"]
+
+
+def test_genie_needs_a_space_id(monkeypatch):
+    monkeypatch.setattr(tools, "GENIE_SPACE_ID", "")
+    with pytest.raises(RuntimeError):
+        tools.ask_genie(fake_genie(None, []), "q")
+
+
+@pytest.mark.parametrize("sql, tables", [
+    ("SELECT * FROM `ai_workshop`.`as1056`.`gold_sales` s JOIN ai_workshop.as1056.gold_product_allergens a ON 1=1",
+     ["gold_product_allergens", "gold_sales"]),
+    ("select x from gold_rebate_quarterly", ["gold_rebate_quarterly"]),
+    ("SELECT sku FROM gold_sales WHERE sku IN (SELECT sku FROM gold_product_allergens)",
+     ["gold_product_allergens", "gold_sales"]),
+])
+def test_tables_found_in_genie_sql(sql, tables):
+    assert tools.tables_in_sql(sql) == tables
+
+
+# --- MCP server ----------------------------------------------------------------------------
+
+def test_mcp_server_exposes_exactly_the_two_tools():
+    app = importlib.import_module("server.app")
+    names = sorted(t.name for t in asyncio.run(app.mcp.list_tools()))
+    assert names == ["ask_genie", "search_documents"]
+
+
+def test_mcp_server_requirements_match_the_chatbots_mcp_client():
+    """databricks-openai (the chatbot's MCP client) needs mcp<2; the server is tested on the same line."""
+    reqs = (MCP_DIR / "requirements.txt").read_text()
+    assert "mcp>=1.24,<2" in reqs
+
+
+# --- Chatbot instructions ------------------------------------------------------------------
+
+def test_chatbot_instructions_require_sources_and_include_the_answer_rules():
+    instructions = importlib.import_module("agent_server.instructions").INSTRUCTIONS
+    assert 'starts with "Sources:"' in instructions
+    assert "Sources: none (not in the" in instructions
+    assert "# Answer rules" in instructions
+    assert "never from memory" in instructions
+
+
+def test_chatbot_uses_the_mcp_server_not_template_tools():
+    agent = (CHAT_DIR / "agent_server" / "agent.py").read_text()
+    assert 'os.getenv("LARKMOOR_MCP_URL"' in agent
+    assert "INSTRUCTIONS" in agent
+    assert "get_current_time" not in agent and "system/ai" not in agent
+
+
+# --- Bundle config for the apps ------------------------------------------------------------
+
+def apps() -> dict:
+    return yaml.safe_load((ROOT / "resources" / "apps.yml").read_text())["resources"]["apps"]
+
+
+def test_app_names_follow_the_brief():
+    assert apps()["chat_app"]["name"] == "chat-${var.schema}"
+    assert apps()["mcp_app"]["name"] == "mcp-${var.schema}"
+
+
+def test_reviewers_can_use_both_apps():
+    for app in apps().values():
+        assert {"group_name": "${var.reviewers_group}", "level": "CAN_USE"} in app["permissions"]
+
+
+def test_chatbot_reaches_the_mcp_server_and_the_model():
+    chat = apps()["chat_app"]
+    env = {e["name"]: e for e in chat["config"]["env"]}
+    assert env["LARKMOOR_MCP_URL"]["value"] == "${resources.apps.mcp_app.url}/mcp"
+    assert env["LLM_MODEL"]["value_from"] == "llm-endpoint"
+    res = {r["name"]: r for r in chat["resources"]}
+    assert res["mcp-server"]["app"] == {"name": "${resources.apps.mcp_app.name}", "permission": "CAN_USE"}
+    assert res["llm-endpoint"]["serving_endpoint"]["permission"] == "CAN_QUERY"
+
+
+def test_mcp_server_holds_the_data_access():
+    mcp = apps()["mcp_app"]
+    res = {r["name"]: r for r in mcp["resources"]}
+    assert res["genie-space"]["genie_space"]["permission"] == "CAN_RUN"
+    assert res["sql-warehouse"]["sql_warehouse"]["permission"] == "CAN_USE"
+    schema = yaml.safe_load((ROOT / "resources" / "schema.yml").read_text())["resources"]["schemas"]["larkmoor_schema"]
+    assert {"principal": "${resources.apps.mcp_app.service_principal_client_id}",
+            "privileges": ["USE_SCHEMA", "SELECT"]} in schema["grants"]
+
+
+def test_ci_starts_mcp_before_chat_then_smoke_tests():
+    script = "\n".join(yaml.safe_load((ROOT / ".gitlab-ci.yml").read_text())["bundle_deploy"]["script"])
+    assert script.index("bundle run mcp_app") < script.index("bundle run chat_app") < script.index("smoke_test_apps.py")
+
+
+# --- Smoke checks --------------------------------------------------------------------------
+
+smoke = importlib.import_module("smoke_test_apps")
+
+
+def test_smoke_check_needs_sources_and_expected_facts():
+    check = smoke.CHECKS[0]
+    good = "Within 4 hours.\n\nSources: 08 Returns and recall procedure, page 1"
+    assert smoke.problems(check, good) == []
+    assert "no 'Sources:' line" in smoke.problems(check, "Within 4 hours, see document 08 page 1")
+
+
+def test_smoke_reads_text_from_a_responses_api_reply():
+    reply = {"output": [{"type": "function_call", "name": "search_documents"},
+                        {"type": "message", "content": [{"type": "output_text", "text": "Hi"}]}]}
+    assert smoke.answer_text(reply) == "Hi"

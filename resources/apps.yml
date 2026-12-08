@@ -1,0 +1,83 @@
+# The two Databricks Apps (round 6).
+# - mcp-<id>: our MCP server, with the two Larkmoor tools (search_documents, ask_genie).
+#   It holds the data access, and runs the tools as its own service principal.
+# - chat-<id>: the chatbot, from the agent-openai-agents-sdk app template. It gets its tools
+#   from mcp-<id> over MCP, and answers on POST /responses and its chat page.
+# CI starts both after each deploy (bundle run), MCP server first.
+resources:
+  experiments:
+    chat_traces:
+      # Traces of every chatbot question, tool call and answer (MLflow tracing).
+      name: /Users/${workspace.current_user.userName}/larkmoor-chat-${var.schema}
+      permissions:
+        # Listed here too, or the bundle-wide permissions would override the app's own grant.
+        - service_principal_name: ${resources.apps.chat_app.service_principal_client_id}
+          level: CAN_MANAGE
+
+  apps:
+    mcp_app:
+      name: mcp-${var.schema}
+      description: Larkmoor MCP server. Tools search_documents (company documents) and ask_genie (sales data).
+      source_code_path: ../src/apps/mcp_server
+      config:
+        command: ["python", "-m", "server.main"]
+        env:
+          - name: LARKMOOR_INDEX
+            value: ${var.catalog}.${var.schema}.doc_chunks_index
+          - name: LARKMOOR_GENIE_SPACE_ID
+            value_from: genie-space
+      resources:
+        - name: genie-space
+          genie_space:
+            name: ${resources.genie_spaces.larkmoor_genie.title}
+            space_id: ${resources.genie_spaces.larkmoor_genie.id}
+            permission: CAN_RUN
+        - name: sql-warehouse
+          # Genie runs its SQL as this app, so the app needs the warehouse.
+          sql_warehouse:
+            id: ${var.warehouse_id}
+            permission: CAN_USE
+      permissions:
+        - group_name: ${var.reviewers_group}
+          level: CAN_USE
+
+    chat_app:
+      name: chat-${var.schema}
+      description: Larkmoor sales assistant. Answers from the company documents and the sales data, and cites its sources.
+      source_code_path: ../src/apps/chat
+      config:
+        command: ["uv", "run", "start-app"]
+        env:
+          - name: MLFLOW_TRACKING_URI
+            value: databricks
+          - name: MLFLOW_REGISTRY_URI
+            value: databricks-uc
+          - name: API_PROXY
+            value: http://localhost:8000/invocations
+          - name: CHAT_APP_PORT
+            value: "3000"
+          - name: CHAT_PROXY_TIMEOUT_SECONDS
+            value: "300"
+          - name: MLFLOW_EXPERIMENT_ID
+            value_from: experiment
+          - name: LLM_MODEL
+            value_from: llm-endpoint
+          - name: LARKMOOR_MCP_URL
+            value: ${resources.apps.mcp_app.url}/mcp
+      resources:
+        - name: experiment
+          experiment:
+            experiment_id: ${resources.experiments.chat_traces.id}
+            permission: CAN_MANAGE
+        - name: llm-endpoint
+          # Round 6, Q2. To change the model, change the endpoint here.
+          serving_endpoint:
+            name: ${var.chat_model}
+            permission: CAN_QUERY
+        - name: mcp-server
+          app:
+            name: ${resources.apps.mcp_app.name}
+            permission: CAN_USE
+      permissions:
+        - group_name: ${var.reviewers_group}
+          level: CAN_USE

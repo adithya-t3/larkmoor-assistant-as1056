@@ -19,7 +19,7 @@ TABLES = [
     "gold_rebate_quarterly", "gold_revenue_quarterly", "gold_sales",
 ]
 
-# Genie allows one text instruction. It restates the glossary and src/agent/answer_rules.md.
+# Genie allows one text instruction. It restates the glossary and src/apps/chat/agent_server/answer_rules.md.
 INSTRUCTION = """\
 You answer questions about Larkmoor Foods' sales, promotions, prices and products.
 

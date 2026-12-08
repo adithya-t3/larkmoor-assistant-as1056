@@ -57,7 +57,7 @@ Never cut:
   - Rebate tiers include their lower bound.
   - Prices above a ceiling are reported as "approval unknown", never as breaches.
   - Price endings are checked, and the price-ladder rule is skipped.
-  - Discrepancies are handled by an agent instruction only (`src/agent/answer_rules.md`).
+  - Discrepancies are handled by an agent instruction only (`src/apps/chat/agent_server/answer_rules.md`).
 - **Reference tables status.** Claude drafted all five CSVs on 3 Dec, and a script checked the product specs against document 07's text. **Each row still needs checking by hand against its cited page.** Log every correction in the Decision Log.
 - **Document index and Genie (round 5, 7 Dec).**
   - Our own AI Search endpoint, `larkmoor-as1056` (STANDARD). Decided 7 Dec: we keep it unless the organisers give a shared endpoint. Then the index moves there (one line in `resources/doc_search.yml`, plus removing our endpoint) and is rebuilt, which takes about 15 minutes.
@@ -66,11 +66,22 @@ Never cut:
   - A Delta Sync index on the `doc_chunks` materialized view, synced by CI after each pipeline run.
   - Genie over the 9 gold tables, with one text instruction, 8 example SQLs and the brief's T1-T4 and C1-C4 as benchmarks. Column descriptions come from the tables' own comments.
   - Genie runs on the existing Serverless Starter Warehouse, `7bbe2fca8b4e88bd`.
+- **Chatbot and MCP server (round 6, 8 Dec).**
+  - The chatbot is built from Databricks' `agent-openai-agents-sdk` template, as the brief requires: MLflow ResponsesAgent on the MLflow agent server.
+  - It runs on `databricks-claude-sonnet-5-5`. The evaluation can compare Opus 5.5 if Sonnet gets hard questions wrong.
+  - The two tools live in our own MCP server app, `mcp-as1056`, and the chatbot calls them over MCP (option A). The chatbot and Claude Code use the same tools, and the MCP server moved ahead of the chatbot in the build order.
+  - Tool results carry their source, and the instructions require a "Sources:" line on every answer.
+  - No stored memory: the chat page sends the conversation with each message.
+  - The MCP app's service principal holds the data access. The chatbot's only needs the model and CAN USE on the MCP app.
+  - Tool calls are traced to an MLflow experiment.
+  - CI asks the chatbot a document, a table and a decline question after every deploy. The full evaluation set comes later.
+  - The chat page is the template's own. Design-system styling is an optional extra, done last if there's time.
 - **MCP client.** The MCP server is built and demonstrated from Claude Code. The README lists connecting from the Claude desktop app as a possible next step.
 
 ## Waiting on others
 
 - **Workshop admins:** `ai-native-reviewers` needs USE CATALOG on `ai_workshop` and CAN USE on warehouse `7bbe2fca8b4e88bd` to use Genie. Neither is ours to grant, and on 7 Dec the catalog only granted `sg-ai-workshop-users` (all privileges) and `account users` (browse).
+- **Workshop admins:** the two apps' service principals may need USE CATALOG on `ai_workshop`, like the reviewers. They aren't members of `sg-ai-workshop-users`. The first deploy's smoke test will show whether this is needed.
 - **Workshop organisers:** they may name a shared AI Search endpoint. Their 7 Dec reply was about the SQL warehouse: use the existing Serverless Starter Warehouse for Genie, not a dedicated one, to keep costs down. We already do.
 
 ## What changed along the way
@@ -108,3 +119,6 @@ Never cut:
   - Next: the chatbot app.
 - **7 Dec, reviewers:** the organisers created `ai-native-reviewers` in the workspace. The bundle now grants it USE SCHEMA and SELECT on `ai_workshop.as1056` and CAN RUN on the Genie Agent. The apps and dashboard get their grants when they're built.
   - The first deploy of this stopped: the CLI wanted to recreate the search index because `columns_to_sync` is set in the bundle but the index API never returns it. Dropping the field (`doc_chunks` holds only the six columns we want) fixed it, checked with `bundle plan` against CI's own deployment state.
+- **8 Dec, MCP server and chatbot built:**
+  - Both apps ran locally against the workshop's model, index and Genie before any deploy. They answered the brief's recall question (4 hours, 08 p1), T1 ($11,562,551.25) and C1 (PR-2026-022 and PR-2026-028, with the 6-week rule marked as uncheckable), and declined X1. Every answer had a Sources line.
+  - The MCP server uses the official MCP Python SDK rather than `fastmcp`. The chatbot's MCP client (`databricks-openai`) needs `mcp` below 2, and current `fastmcp` releases don't work with it.

@@ -26,6 +26,9 @@ variables:
     # The workshop's Serverless Starter Warehouse (round 5, Q6). Genie runs its queries here.
     description: SQL warehouse used by the Genie Agent.
     default: 7bbe2fca8b4e88bd
+  chat_model:
+    description: Databricks-hosted Claude endpoint the chatbot runs on (round 6, Q2).
+    default: databricks-claude-sonnet-5-5
   embedding_model:
     description: Databricks-hosted embedding endpoint for the document index (round 5, Q2).
     default: databricks-gte-large-en

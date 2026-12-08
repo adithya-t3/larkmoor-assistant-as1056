@@ -1,0 +1,5 @@
+# The official MCP Python SDK, on the 1.x line that databricks-openai (the chatbot's MCP client)
+# also uses. Both apps were tested together on mcp 1.30.
+mcp>=1.24,<2
+uvicorn>=0.34.2,<1
+databricks-sdk>=0.60.0,<1

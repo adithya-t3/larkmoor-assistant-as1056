@@ -4,8 +4,8 @@ A chat assistant, MCP server and dashboard that answer Larkmoor Foods' commercia
 questions from its company documents and sales data. Everything runs on Databricks
 and is deployed only by the GitLab pipeline.
 
-> Status (7 Dec): the data pipeline, reference tables, document search index and Genie Agent
-> are in place. The chatbot app, MCP app and dashboard are still to come.
+> Status (8 Dec): the data pipeline, reference tables, document search index, Genie Agent, MCP
+> server app and chatbot app are in place. The dashboard and the evaluation set are still to come.
 
 ## What's in the repo
 
@@ -17,6 +17,10 @@ and is deployed only by the GitLab pipeline.
 | `resources/doc_search.yml` | AI Search endpoint `larkmoor-as1056` and the index `doc_chunks_index` over the documents |
 | `resources/larkmoor_genie.yml` | Genie Agent over the gold tables, on the Serverless Starter Warehouse. The deploy service principal needs Databricks SQL access and CAN USE on that warehouse. |
 | `src/pipeline/transformations/` | Pipeline SQL: `01_load_tables.sql` (5 source tables, failing on null key columns), `02_gold_sales.sql`, `03_gold_aggregates.sql`, `04_checks.sql` (row counts must match the brief), `05_reference.sql` and `06_policy_checks.sql` (rules from the documents), `07_documents.sql` (PDF parsing and chunking) |
+| `resources/apps.yml` | The two apps, `mcp-as1056` and `chat-as1056`, and the MLflow experiment for chatbot traces |
+| `src/apps/mcp_server/` | MCP server app: `search_documents` (AI Search over the documents) and `ask_genie` (the Genie Agents API), each result citing its source |
+| `src/apps/chat/` | Chatbot app, from Databricks' `agent-openai-agents-sdk` template: MLflow ResponsesAgent on the MLflow agent server, Claude Sonnet 5.5, tools from the MCP server. Its instructions are `agent_server/instructions.py` plus `agent_server/answer_rules.md` |
+| `scripts/smoke_test_apps.py` | Run by CI after each deploy: asks the chatbot a document, a table and a decline question |
 | `src/genie/` | The Genie Agent definition: `build_space.py` (tables, instructions, 8 example SQLs, 8 benchmarks) writes `larkmoor.geniespace.json` |
 | `tests/` | Unit tests run in CI (no workspace needed) |
 | `.gitlab-ci.yml` | CI: tests on every push, validate + deploy on `main` |
@@ -52,10 +56,19 @@ and is deployed only by the GitLab pipeline.
 
 The index `doc_chunks_index` (on endpoint `larkmoor-as1056`) embeds `chunk_text` with `databricks-gte-large-en` and is synced by CI after every pipeline run. On a fresh setup, CI deploys twice: the index can only be created once the pipeline has built `doc_chunks`.
 
-Policy rules live in `src/pipeline/reference/` as CSVs, each row citing its document and page. To change a rule, edit the CSV and push. `docs/adr/0001-document-rules-as-reference-tables.md` explains why. The chatbot's answer rules are in `src/agent/answer_rules.md`.
+Policy rules live in `src/pipeline/reference/` as CSVs, each row citing its document and page. To change a rule, edit the CSV and push. `docs/adr/0001-document-rules-as-reference-tables.md` explains why. The chatbot's answer rules are in `src/apps/chat/agent_server/answer_rules.md`.
 
 Calendar rule: a week counts in the month, quarter and year of its `week_start`
 (Monday). The financial year is the calendar year.
+
+## The apps
+
+| App | What it does | How to call it |
+|---|---|---|
+| `chat-as1056` | Answers questions from the documents and the sales data, citing its sources | Its chat page, or `POST https://<chat-app-url>/responses` with `{"input": [{"role": "user", "content": "..."}]}` and a Databricks OAuth token |
+| `mcp-as1056` | MCP server with `search_documents` and `ask_genie` | MCP over streamable HTTP at `https://<mcp-app-url>/mcp`, e.g. from Claude Code |
+
+The chatbot calls the MCP server for both tools, so the chatbot and Claude Code use the same tools. The tools run as the MCP app's own service principal, so they answer anyone who can use the apps. `ai-native-reviewers` has CAN USE on both.
 
 ## Set up (first time)
 
@@ -83,6 +96,6 @@ Deployment happens **only** through GitLab CI. Do not run `databricks bundle dep
 
    The deploy service principal is `sp-ai-workspace-deploy`. Its client ID also appears in `databricks.yml` (`deployer_sp`), where it's given CAN_MANAGE on everything the bundle creates. The client ID isn't secret, but the client secret is: it only ever goes in a masked GitLab CI/CD variable, never in the repo, and the test suite fails if one is committed.
 2. Push to `main`. The pipeline runs `pytest`, `databricks bundle validate`, `databricks bundle deploy`,
-   and then runs the Lakeflow pipeline to refresh the tables.
+   runs the Lakeflow pipeline, syncs the search index, starts both apps and runs the smoke test.
 
 Merge requests run the tests and the validation step but do not deploy.

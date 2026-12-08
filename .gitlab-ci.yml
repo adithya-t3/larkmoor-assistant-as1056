@@ -31,7 +31,7 @@ unit_tests:
   cache:
     paths: [.cache/pip]
   script:
-    - pip install -q pytest pyyaml
+    - pip install -q pytest pyyaml -r src/apps/mcp_server/requirements.txt
     - pytest -v --junitxml=report.xml
   artifacts:
     when: always
@@ -77,6 +77,12 @@ bundle_deploy:
         databricks bundle run larkmoor_pipeline -t workshop
         databricks bundle deploy -t workshop
       fi
+    # Start the apps with the code just deployed: the MCP server first, since the chatbot calls it.
+    - databricks bundle run mcp_app -t workshop
+    - databricks bundle run chat_app -t workshop
+    # Ask the chatbot a document, a table and a decline question; fails the job on a wrong answer.
+    - pip install -q "databricks-sdk>=0.60,<1"
+    - python3 scripts/smoke_test_apps.py as1056
   resource_group: workshop
   environment:
     name: workshop

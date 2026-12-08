@@ -1,0 +1,87 @@
+"""The two Larkmoor tools: search the company documents, and ask Genie about the sales tables.
+
+Every result carries its source, so whoever calls the tool (the chatbot, or Claude Code) can cite
+it: a document and page for document chunks, the tables and SQL for Genie answers.
+
+The functions take a WorkspaceClient-like object, so tests can pass a fake. In the app they get
+WorkspaceClient(), which authenticates as the app's own service principal: the tools answer
+anyone who can use the app, as the brief requires.
+"""
+import os
+import re
+
+INDEX_NAME = os.environ.get("LARKMOOR_INDEX", "ai_workshop.as1056.doc_chunks_index")
+GENIE_SPACE_ID = os.environ.get("LARKMOOR_GENIE_SPACE_ID", "")
+CATALOG_SCHEMA = INDEX_NAME.rsplit(".", 1)[0]
+
+MAX_RESULTS = 10
+MAX_ROWS = 50
+
+TABLE_RE = re.compile(r"(?:FROM|JOIN)\s+`?(?:\w+`?\.`?)?(?:\w+`?\.`?)?(\w+)`?", re.IGNORECASE)
+
+
+def document_source(source_document: str, source_page) -> str:
+    """How a document chunk is cited, e.g. "02 Trade promotion policy, page 2"."""
+    return f"{source_document}, page {int(source_page)}"
+
+
+def search_documents(client, query: str, num_results: int = 5) -> dict:
+    """Hybrid (keyword + vector) search over the document chunks."""
+    num_results = max(1, min(int(num_results), MAX_RESULTS))
+    response = client.api_client.do(
+        "POST",
+        f"/api/2.0/vector-search/indexes/{INDEX_NAME}/query",
+        body={
+            "query_text": query,
+            "columns": ["chunk_id", "source_document", "source_page", "section", "chunk_text"],
+            "num_results": num_results,
+            "query_type": "HYBRID",
+        },
+    )
+    columns = [c["name"] for c in response["manifest"]["columns"]]
+    results = []
+    for row in response.get("result", {}).get("data_array", []) or []:
+        r = dict(zip(columns, row))
+        results.append({
+            "source": document_source(r["source_document"], r["source_page"]),
+            "document": r["source_document"],
+            "page": int(r["source_page"]),
+            "section": r["section"],
+            "text": r["chunk_text"],
+            "score": round(float(r.get("score", 0)), 4),
+        })
+    return {"query": query, "results": results}
+
+
+def tables_in_sql(sql: str) -> list[str]:
+    """Names of the tables a query reads, e.g. ["gold_sales", "gold_product_allergens"]."""
+    return sorted({m.group(1) for m in TABLE_RE.finditer(sql or "")})
+
+
+def ask_genie(client, question: str) -> dict:
+    """Ask the Larkmoor Genie Agent a question about the sales and policy-check tables."""
+    if not GENIE_SPACE_ID:
+        raise RuntimeError("LARKMOOR_GENIE_SPACE_ID is not set")
+    message = client.genie.start_conversation_and_wait(GENIE_SPACE_ID, question)
+    answer = {"question": question, "text": None, "sql": None, "description": None,
+              "tables": [], "sources": [], "columns": [], "rows": [], "row_count": 0, "truncated": False}
+    for attachment in message.attachments or []:
+        if attachment.text and attachment.text.content:
+            answer["text"] = attachment.text.content
+        if attachment.query and attachment.query.query:
+            answer["sql"] = attachment.query.query
+            answer["description"] = attachment.query.description
+            answer["tables"] = tables_in_sql(attachment.query.query)
+            result = client.genie.get_message_attachment_query_result(
+                GENIE_SPACE_ID, message.conversation_id, message.id, attachment.attachment_id)
+            statement = result.statement_response
+            if statement and statement.manifest and statement.manifest.schema:
+                answer["columns"] = [c.name for c in statement.manifest.schema.columns or []]
+            rows = (statement.result.data_array if statement and statement.result else None) or []
+            answer["row_count"] = len(rows)
+            answer["rows"] = rows[:MAX_ROWS]
+            answer["truncated"] = len(rows) > MAX_ROWS
+    answer["sources"] = [f"table {CATALOG_SCHEMA}.{t}" for t in answer["tables"]]
+    if answer["sql"] is None and answer["text"] is None:
+        answer["text"] = "Genie returned no answer."
+    return answer

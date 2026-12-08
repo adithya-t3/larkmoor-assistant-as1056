@@ -7,6 +7,10 @@ resources:
       # Our own endpoint, named after the schema because the deploy identity is shared.
       name: larkmoor-${var.schema}
       endpoint_type: STANDARD
+      permissions:
+        # The MCP server app queries the index on this endpoint.
+        - service_principal_name: ${resources.apps.mcp_app.service_principal_client_id}
+          level: CAN_USE
 
   vector_search_indexes:
     doc_chunks_index:
