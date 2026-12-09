@@ -115,7 +115,8 @@ def test_chatbot_instructions_require_sources_and_include_the_answer_rules():
 
 def test_chatbot_uses_the_mcp_server_not_template_tools():
     agent = (CHAT_DIR / "agent_server" / "agent.py").read_text()
-    assert 'os.getenv("LARKMOOR_MCP_URL"' in agent
+    assert 'os.getenv("LARKMOOR_MCP_APP"' in agent
+    assert "url=resolve_mcp_url(workspace_client)" in agent
     assert "INSTRUCTIONS" in agent
     assert "get_current_time" not in agent and "system/ai" not in agent
 
@@ -139,7 +140,8 @@ def test_reviewers_can_use_both_apps():
 def test_chatbot_reaches_the_mcp_server_and_the_model():
     chat = apps()["chat_app"]
     env = {e["name"]: e for e in chat["config"]["env"]}
-    assert env["LARKMOOR_MCP_URL"]["value"] == "${resources.apps.mcp_app.url}/mcp"
+    assert env["LARKMOOR_MCP_APP"]["value"] == "${resources.apps.mcp_app.name}"
+    assert "LARKMOOR_MCP_URL" not in env
     assert env["LLM_MODEL"]["value_from"] == "llm-endpoint"
     res = {r["name"]: r for r in chat["resources"]}
     assert res["mcp-server"]["app"] == {"name": "${resources.apps.mcp_app.name}", "permission": "CAN_USE"}

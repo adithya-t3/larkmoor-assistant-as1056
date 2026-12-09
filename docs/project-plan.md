@@ -81,7 +81,6 @@ Never cut:
 ## Waiting on others
 
 - **Workshop admins:** `ai-native-reviewers` needs USE CATALOG on `ai_workshop` and CAN USE on warehouse `7bbe2fca8b4e88bd` to use Genie. Neither is ours to grant, and on 7 Dec the catalog only granted `sg-ai-workshop-users` (all privileges) and `account users` (browse).
-- **Workshop admins:** the MCP server app's service principal (`app-b5nzzz mcp-as1056`, application ID `4b345b1d-89af-4ad3-a50d-2fca1698f123`) needs USE CATALOG on `ai_workshop`. The bundle already gives it SELECT on our schema, CAN RUN on Genie and CAN USE on the warehouse, but on 8 Dec its tools failed with no SELECT on `doc_chunks_index`. The chatbot's own service principal needs no data access.
 - **Workshop organisers:** they may name a shared AI Search endpoint. Their 7 Dec reply was about the SQL warehouse: use the existing Serverless Starter Warehouse for Genie, not a dedicated one, to keep costs down. We already do.
 
 ## What changed along the way
@@ -127,3 +126,6 @@ Never cut:
   - The chatbot returned HTTP 500 on every question, and the CI smoke test failed. A local chatbot calling the deployed MCP server works, so the failure is in the chatbot's own connection to the MCP app, most likely its token being rejected. The template's error handling missed this kind of failure, so it never logged why. The chatbot now catches it, replies that its tools are unavailable, and logs the MCP server's `/health` status for its own credentials.
   - The MCP app's tools can't read the data yet (see Waiting on others).
   - `src/apps/chat/uv.lock` now pins the chatbot's dependencies. The app had been resolving them at every start.
+- **9 Dec, MCP data access and the chatbot's MCP URL:**
+  - The admins granted the MCP app's service principal USE CATALOG on `ai_workshop`. Called on the deployed MCP server, `search_documents` found the Class I recall table (08, page 1) and `ask_genie` answered Q3 FY2026 net revenue from `gold_sales`.
+  - Commit `e5ec0f5` deployed: the chatbot now replies "tools unavailable" instead of a 500, and its log showed the real cause. `LARKMOOR_MCP_URL` reached the app empty (the probe asked for a bare `/health`), even though the bundle state holds the full URL from `${resources.apps.mcp_app.url}`. The bundle now passes the MCP app's name (`LARKMOOR_MCP_APP`) and the chatbot looks its URL up at runtime, logging it.

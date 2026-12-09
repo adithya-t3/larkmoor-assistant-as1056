@@ -62,8 +62,10 @@ resources:
             value_from: experiment
           - name: LLM_MODEL
             value_from: llm-endpoint
-          - name: LARKMOOR_MCP_URL
-            value: ${resources.apps.mcp_app.url}/mcp
+          # The chatbot looks the MCP app's URL up by name at runtime: ${resources.apps.mcp_app.url}
+          # resolved in the bundle state but reached the app empty (8 Dec deploy).
+          - name: LARKMOOR_MCP_APP
+            value: ${resources.apps.mcp_app.name}
       resources:
         - name: experiment
           experiment:

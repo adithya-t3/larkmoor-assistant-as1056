@@ -42,8 +42,34 @@ logging.getLogger("mlflow.utils.autologging_utils").setLevel(logging.ERROR)
 
 
 # The Larkmoor tools (search_documents, ask_genie) live in our own MCP server app, mcp-as1056.
-# The bundle sets LARKMOOR_MCP_URL from that app's URL and grants this app CAN_USE on it.
+# The bundle passes that app's name in LARKMOOR_MCP_APP and grants this app CAN_USE on it; we
+# look its URL up at runtime. LARKMOOR_MCP_URL, if set to a full https URL, overrides the lookup
+# (used for local runs). The bundle's ${resources.apps.mcp_app.url} reached the app empty.
+LARKMOOR_MCP_APP = os.getenv("LARKMOOR_MCP_APP", "")
 LARKMOOR_MCP_URL = os.getenv("LARKMOOR_MCP_URL", "")
+_mcp_url_cache: str | None = None
+
+
+def resolve_mcp_url(workspace_client: WorkspaceClient | None = None) -> str:
+    """The MCP endpoint (…/mcp): the LARKMOOR_MCP_URL override if it is a full URL, else the
+    URL of the app named in LARKMOOR_MCP_APP. Cached once found."""
+    global _mcp_url_cache
+    if _mcp_url_cache:
+        return _mcp_url_cache
+    url = LARKMOOR_MCP_URL if LARKMOOR_MCP_URL.startswith(("https://", "http://")) else ""
+    if not url and LARKMOOR_MCP_APP:
+        app_url = (workspace_client or WorkspaceClient()).apps.get(LARKMOOR_MCP_APP).url or ""
+        if app_url and not app_url.startswith(("https://", "http://")):
+            app_url = "https://" + app_url
+        url = app_url.rstrip("/") + "/mcp" if app_url else ""
+    if not url:
+        raise RuntimeError(
+            f"No MCP URL: LARKMOOR_MCP_URL={LARKMOOR_MCP_URL!r}, LARKMOOR_MCP_APP={LARKMOOR_MCP_APP!r}"
+        )
+    print(f"MCP server URL: {url}", flush=True)
+    _mcp_url_cache = url
+    return url
+
 
 NO_TOOLS_REPLY = (
     "I can't reach my document search and sales data tools right now, so I can't answer. "
@@ -56,8 +82,9 @@ async def probe_mcp_health() -> None:
     token (401/403) from a network problem in the app logs."""
     import httpx
 
-    url = LARKMOOR_MCP_URL.removesuffix("/mcp") + "/health"
+    url = "(unknown)"
     try:
+        url = resolve_mcp_url().removesuffix("/mcp") + "/health"
         headers = WorkspaceClient().config.authenticate()
         async with httpx.AsyncClient(timeout=20) as client:
             resp = await client.get(url, headers=headers)
@@ -70,11 +97,22 @@ async def init_mcp_server(workspace_client: WorkspaceClient):
     # The tools run as this app's service principal (WorkspaceClient() credentials), so the
     # chatbot answers any caller who can use the app.
     return McpServer(
-        url=LARKMOOR_MCP_URL,
+        url=resolve_mcp_url(workspace_client),
         name="larkmoor",
         workspace_client=workspace_client,
         timeout=120.0,  # Genie can take a minute on a cold warehouse
     )
+
+
+async def larkmoor_servers() -> list[McpServer]:
+    """The MCP servers to try; empty (so the agent replies NO_TOOLS_REPLY) if even the URL
+    lookup fails, rather than a 500."""
+    try:
+        return [await init_mcp_server(WorkspaceClient())]
+    except Exception as err:
+        print(f"MCP server 'larkmoor' not configured: {err!r}", flush=True)
+        traceback.print_exc()
+        return []
 
 
 async def connect_healthy_mcp_servers(
@@ -141,7 +179,7 @@ async def invoke_handler(request: ResponsesAgentRequest) -> ResponsesAgentRespon
     if session_id := get_session_id(request):
         mlflow.update_current_trace(metadata={"mlflow.trace.session": session_id})
     async with AsyncExitStack() as stack:
-        servers, _ = await connect_healthy_mcp_servers(stack, [await init_mcp_server(WorkspaceClient())])
+        servers, _ = await connect_healthy_mcp_servers(stack, await larkmoor_servers())
         if not servers:
             return ResponsesAgentResponse(output=[_text_item(NO_TOOLS_REPLY)])
         agent = create_agent(mcp_servers=servers)
@@ -157,7 +195,7 @@ async def stream_handler(
     if session_id := get_session_id(request):
         mlflow.update_current_trace(metadata={"mlflow.trace.session": session_id})
     async with AsyncExitStack() as stack:
-        servers, _ = await connect_healthy_mcp_servers(stack, [await init_mcp_server(WorkspaceClient())])
+        servers, _ = await connect_healthy_mcp_servers(stack, await larkmoor_servers())
         if not servers:
             yield ResponsesAgentStreamEvent(type="response.output_item.done", item=_text_item(NO_TOOLS_REPLY))
             return
