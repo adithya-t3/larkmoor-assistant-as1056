@@ -1,0 +1,9 @@
+{
+  "mcpServers": {
+    "larkmoor": {
+      "type": "http",
+      "url": "https://mcp-as1056-7405606500222207.7.azure.databricksapps.com/mcp",
+      "headersHelper": "sh scripts/mcp_headers.sh"
+    }
+  }
+}

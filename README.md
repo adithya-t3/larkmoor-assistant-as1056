@@ -71,6 +71,17 @@ Calendar rule: a week counts in the month, quarter and year of its `week_start`
 
 The chatbot calls the MCP server for both tools, so the chatbot and Claude Code use the same tools. The tools run as the MCP app's own service principal, so they answer anyone who can use the apps. `ai-native-reviewers` has CAN USE on both.
 
+### Use the MCP server from Claude Code
+
+The repo's `.mcp.json` registers the server as `larkmoor`. It holds no token: Claude Code runs `scripts/mcp_headers.sh` on each connection, which gets a fresh OAuth token from the Databricks CLI.
+
+1. Log the Databricks CLI in to the workshop workspace once: `databricks auth login --host https://adb-7405606500222207.7.azuredatabricks.net --profile larkmoor`. To use another profile, set `LARKMOOR_DATABRICKS_PROFILE`.
+2. Run `claude` in the repo folder. Accept the folder trust prompt and approve the `larkmoor` MCP server.
+3. Check it with `/mcp`: `larkmoor` should be connected with 2 tools.
+4. Ask, for example: "How quickly must stores be notified of a Class I recall?" (calls `search_documents`), or "What was total net revenue in Q2 FY2026?" (calls `ask_genie`).
+
+The token is yours, so the Apps gateway lets you through only if you have CAN USE on `mcp-as1056`.
+
 ## Set up (first time)
 
 1. Install the Databricks CLI (v1.28+) and log in to the workshop workspace:

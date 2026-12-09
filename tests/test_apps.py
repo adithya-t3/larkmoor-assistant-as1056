@@ -215,3 +215,17 @@ def test_chatbot_survives_any_mcp_connection_failure():
 def test_chatbot_dependencies_are_locked():
     lock = (CHAT_DIR / "uv.lock").read_text()
     assert 'name = "databricks-openai"' in lock and 'name = "mcp"' in lock
+
+
+# --- Claude Code ---------------------------------------------------------------------------------
+
+def test_claude_code_config_reaches_the_mcp_app_without_a_stored_token():
+    import json
+
+    server = json.loads((ROOT / ".mcp.json").read_text())["mcpServers"]["larkmoor"]
+    assert server["type"] == "http"
+    assert server["url"].startswith("https://mcp-as1056-") and server["url"].endswith("/mcp")
+    assert server["headersHelper"] == "sh scripts/mcp_headers.sh"
+    assert "headers" not in server  # the token comes from the helper at connection time
+    helper = (ROOT / "scripts" / "mcp_headers.sh").read_text()
+    assert "databricks auth token" in helper and '"Authorization": "Bearer "' in helper
