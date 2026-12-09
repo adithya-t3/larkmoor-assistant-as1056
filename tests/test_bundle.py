@@ -50,6 +50,7 @@ def test_reviewers_can_read_tables_and_ask_genie():
     assert {"principal": "${var.reviewers_group}", "privileges": ["USE_SCHEMA", "SELECT"]} in schema["grants"]
     genie = load(ROOT / "resources" / "larkmoor_genie.yml")["resources"]["genie_spaces"]["larkmoor_genie"]
     assert {"group_name": "${var.reviewers_group}", "level": "CAN_RUN"} in genie["permissions"]
+    assert {"service_principal_name": "${resources.apps.mcp_app.service_principal_client_id}", "level": "CAN_RUN"} in genie["permissions"]
 
 
 def test_developer_can_see_what_ci_creates():

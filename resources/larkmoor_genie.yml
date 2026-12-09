@@ -14,3 +14,8 @@ resources:
       permissions:
         - group_name: ${var.reviewers_group}
           level: CAN_RUN
+        # The MCP server app asks Genie as its own service principal. Listed here because this list
+        # replaces the space's whole permission list on deploy, which removed the CAN_RUN the app's
+        # genie-space resource grants (9 Dec: "does not have read permission").
+        - service_principal_name: ${resources.apps.mcp_app.service_principal_client_id}
+          level: CAN_RUN
