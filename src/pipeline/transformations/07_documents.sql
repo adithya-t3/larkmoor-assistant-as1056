@@ -13,17 +13,22 @@ AS SELECT document_file, document_title
 FROM read_files('${reference_path}/ref_documents.csv', format => 'csv', header => true,
   schema => 'document_file STRING, document_title STRING');
 
-CREATE OR REFRESH MATERIALIZED VIEW doc_parsed (
+-- A streaming table, so each PDF is parsed once and kept: later runs parse only new files.
+-- (As a materialized view it re-parsed all ten on every run, and ai_parse_document sometimes
+-- fails a page with a service-side error, "image decoding server is not configured", which
+-- failed whole deploys on 9 Dec.) A failed parse still fails the update, and the file is
+-- parsed again on the next run. A PDF replaced under the same name is not re-parsed.
+CREATE OR REFRESH STREAMING TABLE doc_parsed_files (
   CONSTRAINT parsed_without_error EXPECT (parse_error IS NULL) ON VIOLATION FAIL UPDATE
 )
-COMMENT 'One row per company PDF, parsed by ai_parse_document (version 2.0). The parse output is a VARIANT holding elements tagged with type and page.'
+COMMENT 'One row per company PDF, parsed once by ai_parse_document (version 2.0). The parse output is a VARIANT holding elements tagged with type and page.'
 AS SELECT
   regexp_extract(path, '([^/]+)$', 1) AS document_file,
   parsed,
   parsed:error_status::string AS parse_error
 FROM (
   SELECT path, ai_parse_document(content, map('version', '2.0')) AS parsed
-  FROM read_files('${documents_path}', format => 'binaryFile', pathGlobFilter => '*.pdf')
+  FROM STREAM read_files('${documents_path}', format => 'binaryFile', pathGlobFilter => '*.pdf')
 );
 
 CREATE OR REFRESH MATERIALIZED VIEW doc_elements (
@@ -37,7 +42,7 @@ AS SELECT
   e.value:type::string AS element_type,
   e.value:bbox[0]:page_id::int + 1 AS page,
   e.value:content::string AS content
-FROM doc_parsed p
+FROM doc_parsed_files p
 LEFT JOIN ref_documents d USING (document_file),
 LATERAL variant_explode(p.parsed:document:elements) AS e;
 

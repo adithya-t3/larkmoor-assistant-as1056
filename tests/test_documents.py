@@ -88,16 +88,17 @@ def test_search_endpoint_is_our_own():
 def test_ci_syncs_index_after_the_pipeline_runs():
     script = "\n".join(load(ROOT / ".gitlab-ci.yml")["bundle_deploy"]["script"])
     normal = script.split("doc_chunks\" -o json", 1)[1].split("else", 1)[0]  # branch where doc_chunks exists
-    assert normal.index("bundle run larkmoor_pipeline") < normal.index(f'sync-index "{bundle_catalog_schema()}.doc_chunks_index"')
+    assert normal.index("run_pipeline.sh") < normal.index(f'sync-index "{bundle_catalog_schema()}.doc_chunks_index"')
     assert f'tables exists "{bundle_catalog_schema()}.doc_chunks"' in script
 
 
 
-def test_ci_retries_a_failed_pipeline_update_once():
+def test_ci_runs_the_pipeline_through_the_retry_script():
     script = "\n".join(load(ROOT / ".gitlab-ci.yml")["bundle_deploy"]["script"])
-    retry = "databricks bundle run larkmoor_pipeline -t workshop || {"
-    assert script.count(retry) == 2  # both the normal and the fresh-setup branch
-    assert script.count("bundle run larkmoor_pipeline") == 4
+    assert script.count("bash scripts/run_pipeline.sh workshop") == 2  # normal and fresh-setup branch
+    runner = (ROOT / "scripts" / "run_pipeline.sh").read_text()
+    assert "databricks bundle run larkmoor_pipeline" in runner
+    assert "MAX_ATTEMPTS=3" in runner and '"IDLE"' in runner and '"COMPLETED"' in runner
 
 
 # --- Genie Agent -------------------------------------------------------------------------------

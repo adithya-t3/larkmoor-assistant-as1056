@@ -12,9 +12,9 @@ GOLD_TABLES = {
     "gold_product_allergens", "gold_product_specs",
 }
 REFERENCE_TABLES = {"ref_promotion_limits", "ref_price_ceilings", "ref_price_endings", "ref_rebate_tiers", "ref_product_specs", "ref_documents"}
-DOCUMENT_TABLES = {"doc_parsed", "doc_elements", "doc_chunks"}
+DOCUMENT_TABLES = {"doc_parsed_files", "doc_elements", "doc_chunks"}
 
-MV_RE = re.compile(r"CREATE OR REFRESH MATERIALIZED VIEW\s+(\w+)", re.IGNORECASE)
+MV_RE = re.compile(r"CREATE OR REFRESH (?:MATERIALIZED VIEW|STREAMING TABLE)\s+(\w+)", re.IGNORECASE)
 
 
 def all_sql() -> str:
@@ -22,7 +22,7 @@ def all_sql() -> str:
 
 
 def statements() -> dict[str, str]:
-    """Map each materialized view name to its full statement text."""
+    """Map each table (materialized view or streaming table) name to its full statement text."""
     text = all_sql()
     parts = MV_RE.split(text)[1:]
     return {name: body for name, body in zip(parts[0::2], parts[1::2])}
@@ -95,3 +95,12 @@ def test_calendar_follows_week_start():
     assert "year(s.week_start)" in body
     assert "quarter(s.week_start)" in body
     assert "date_trunc('MONTH', s.week_start)" in body
+
+
+def test_pdfs_are_parsed_once_by_a_streaming_table():
+    """Re-parsing every PDF on every run hit transient ai_parse_document errors (9 Dec)."""
+    body = statements()["doc_parsed_files"]
+    assert "CREATE OR REFRESH STREAMING TABLE doc_parsed_files" in all_sql()
+    assert "FROM STREAM read_files('${documents_path}'" in body
+    assert "parse_error IS NULL) ON VIOLATION FAIL UPDATE" in body
+    assert "FROM doc_parsed_files p" in statements()["doc_elements"]
