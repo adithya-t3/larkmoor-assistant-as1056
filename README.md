@@ -4,8 +4,9 @@ A chat assistant, MCP server and dashboard that answer Larkmoor Foods' commercia
 questions from its company documents and sales data. Everything runs on Databricks
 and is deployed only by the GitLab pipeline.
 
-> Status (8 Dec): the data pipeline, reference tables, document search index, Genie Agent, MCP
-> server app and chatbot app are in place. The dashboard and the evaluation set are still to come.
+> Status (9 Dec): the data pipeline, reference tables, document search index, Genie Agent, MCP
+> server app and chatbot app are deployed by CI, and the chatbot passes CI's document, table and
+> decline checks. The dashboard and the evaluation set are still to come.
 
 ## What's in the repo
 
