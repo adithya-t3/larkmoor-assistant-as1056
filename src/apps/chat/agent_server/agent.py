@@ -1,4 +1,5 @@
 import logging
+import traceback
 import os
 from contextlib import AsyncExitStack
 from typing import AsyncGenerator
@@ -50,6 +51,21 @@ NO_TOOLS_REPLY = (
 )
 
 
+async def probe_mcp_health() -> None:
+    """Log what the MCP server's /health returns to this app's credentials, to tell a rejected
+    token (401/403) from a network problem in the app logs."""
+    import httpx
+
+    url = LARKMOOR_MCP_URL.removesuffix("/mcp") + "/health"
+    try:
+        headers = WorkspaceClient().config.authenticate()
+        async with httpx.AsyncClient(timeout=20) as client:
+            resp = await client.get(url, headers=headers)
+        print(f"MCP probe {url}: HTTP {resp.status_code} {resp.text[:200]!r}", flush=True)
+    except Exception as err:
+        print(f"MCP probe {url} failed: {err!r}", flush=True)
+
+
 async def init_mcp_server(workspace_client: WorkspaceClient):
     # The tools run as this app's service principal (WorkspaceClient() credentials), so the
     # chatbot answers any caller who can use the app.
@@ -78,12 +94,26 @@ async def connect_healthy_mcp_servers(
     unavailable: list[str] = []
     for server in servers:
         name = getattr(server, "name", "MCP server")
+        # Each server gets its own exit stack, so a failed connection is cleaned up here and
+        # can't break the request's stack. BaseException is caught too: a rejected token can
+        # surface as a cancellation from the MCP client's task group, which `except Exception`
+        # misses and which then kills the whole request with a bare 500.
+        attempt = AsyncExitStack()
         try:
-            connected = await stack.enter_async_context(server)
+            connected = await attempt.enter_async_context(server)
             await connected.list_tools()  # forces the connectivity + authorization check now
+            stack.push_async_exit(attempt.pop_all())
             healthy.append(connected)
-        except Exception:
-            logger.warning("MCP server %r unavailable; continuing without it.", name, exc_info=True)
+        except (KeyboardInterrupt, SystemExit):
+            raise
+        except BaseException as err:  # noqa: B036
+            print(f"MCP server {name!r} unavailable: {err!r}", flush=True)
+            traceback.print_exc()
+            await probe_mcp_health()
+            try:
+                await attempt.aclose()
+            except BaseException as cleanup_err:  # noqa: B036
+                print(f"MCP server {name!r} cleanup failed: {cleanup_err!r}", flush=True)
             unavailable.append(name)
     return healthy, unavailable
 

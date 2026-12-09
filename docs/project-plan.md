@@ -81,7 +81,7 @@ Never cut:
 ## Waiting on others
 
 - **Workshop admins:** `ai-native-reviewers` needs USE CATALOG on `ai_workshop` and CAN USE on warehouse `7bbe2fca8b4e88bd` to use Genie. Neither is ours to grant, and on 7 Dec the catalog only granted `sg-ai-workshop-users` (all privileges) and `account users` (browse).
-- **Workshop admins:** the two apps' service principals may need USE CATALOG on `ai_workshop`, like the reviewers. They aren't members of `sg-ai-workshop-users`. The first deploy's smoke test will show whether this is needed.
+- **Workshop admins:** the MCP server app's service principal (`app-b5nzzz mcp-as1056`, application ID `4b345b1d-89af-4ad3-a50d-2fca1698f123`) needs USE CATALOG on `ai_workshop`. The bundle already gives it SELECT on our schema, CAN RUN on Genie and CAN USE on the warehouse, but on 8 Dec its tools failed with no SELECT on `doc_chunks_index`. The chatbot's own service principal needs no data access.
 - **Workshop organisers:** they may name a shared AI Search endpoint. Their 7 Dec reply was about the SQL warehouse: use the existing Serverless Starter Warehouse for Genie, not a dedicated one, to keep costs down. We already do.
 
 ## What changed along the way
@@ -122,3 +122,8 @@ Never cut:
 - **8 Dec, MCP server and chatbot built:**
   - Both apps ran locally against the workshop's model, index and Genie before any deploy. They answered the brief's recall question (4 hours, 08 p1), T1 ($11,562,551.25) and C1 (PR-2026-022 and PR-2026-028, with the 6-week rule marked as uncheckable), and declined X1. Every answer had a Sources line.
   - The MCP server uses the official MCP Python SDK rather than `fastmcp`. The chatbot's MCP client (`databricks-openai`) needs `mcp` below 2, and current `fastmcp` releases don't work with it.
+- **8 Dec, first deploy of the apps (commit `6e28775`):**
+  - Both apps started. The MCP server answers `/health` and lists its two tools.
+  - The chatbot returned HTTP 500 on every question, and the CI smoke test failed. A local chatbot calling the deployed MCP server works, so the failure is in the chatbot's own connection to the MCP app, most likely its token being rejected. The template's error handling missed this kind of failure, so it never logged why. The chatbot now catches it, replies that its tools are unavailable, and logs the MCP server's `/health` status for its own credentials.
+  - The MCP app's tools can't read the data yet (see Waiting on others).
+  - `src/apps/chat/uv.lock` now pins the chatbot's dependencies. The app had been resolving them at every start.

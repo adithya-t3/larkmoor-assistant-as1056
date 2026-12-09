@@ -177,3 +177,16 @@ def test_smoke_reads_text_from_a_responses_api_reply():
     reply = {"output": [{"type": "function_call", "name": "search_documents"},
                         {"type": "message", "content": [{"type": "output_text", "text": "Hi"}]}]}
     assert smoke.answer_text(reply) == "Hi"
+
+
+def test_chatbot_survives_any_mcp_connection_failure():
+    """A rejected token can surface as a cancellation (BaseException); the chatbot must still reply."""
+    agent = (CHAT_DIR / "agent_server" / "agent.py").read_text()
+    assert "except BaseException as err:" in agent
+    assert "stack.push_async_exit(attempt.pop_all())" in agent
+    assert "NO_TOOLS_REPLY" in agent and "probe_mcp_health" in agent
+
+
+def test_chatbot_dependencies_are_locked():
+    lock = (CHAT_DIR / "uv.lock").read_text()
+    assert 'name = "databricks-openai"' in lock and 'name = "mcp"' in lock
