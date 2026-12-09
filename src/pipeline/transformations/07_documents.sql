@@ -13,23 +13,38 @@ AS SELECT document_file, document_title
 FROM read_files('${reference_path}/ref_documents.csv', format => 'csv', header => true,
   schema => 'document_file STRING, document_title STRING');
 
--- A streaming table, so each PDF is parsed once and kept: later runs parse only new files.
--- (As a materialized view it re-parsed all ten on every run, and ai_parse_document sometimes
--- fails a page with a service-side error, "image decoding server is not configured", which
--- failed whole deploys on 9 Dec.) A failed parse still fails the update, and the file is
--- parsed again on the next run. A PDF replaced under the same name is not re-parsed.
-CREATE OR REFRESH STREAMING TABLE doc_parsed_files (
+-- ai_parse_document sometimes fails a page with a service-side error ("image decoding server is
+-- not configured", 9 Dec), and a retry minutes later succeeds. So a PDF whose parse returns an
+-- error is parsed again, up to three attempts, and the update fails only if all three fail.
+-- A materialized view, so every run re-parses all ten and a bad parse is never kept: a streaming
+-- table tried on 9 Dec stored three failed parses when the pipeline's own retry completed, and
+-- would never have re-read those files.
+CREATE OR REFRESH MATERIALIZED VIEW doc_parsed (
   CONSTRAINT parsed_without_error EXPECT (parse_error IS NULL) ON VIOLATION FAIL UPDATE
 )
-COMMENT 'One row per company PDF, parsed once by ai_parse_document (version 2.0). The parse output is a VARIANT holding elements tagged with type and page.'
-AS SELECT
+COMMENT 'One row per company PDF, parsed by ai_parse_document (version 2.0), with up to three attempts. The parse output is a VARIANT holding elements tagged with type and page.'
+AS
+WITH attempt1 AS (
+  SELECT path, content, ai_parse_document(content, map('version', '2.0')) AS p1
+  FROM read_files('${documents_path}', format => 'binaryFile', pathGlobFilter => '*.pdf')
+),
+attempt2 AS (
+  SELECT path, content,
+    CASE WHEN p1:error_status::string IS NULL THEN p1
+         ELSE ai_parse_document(content, map('version', '2.0')) END AS p2
+  FROM attempt1
+),
+attempt3 AS (
+  SELECT path,
+    CASE WHEN p2:error_status::string IS NULL THEN p2
+         ELSE ai_parse_document(content, map('version', '2.0')) END AS parsed
+  FROM attempt2
+)
+SELECT
   regexp_extract(path, '([^/]+)$', 1) AS document_file,
   parsed,
   parsed:error_status::string AS parse_error
-FROM (
-  SELECT path, ai_parse_document(content, map('version', '2.0')) AS parsed
-  FROM STREAM read_files('${documents_path}', format => 'binaryFile', pathGlobFilter => '*.pdf')
-);
+FROM attempt3;
 
 CREATE OR REFRESH MATERIALIZED VIEW doc_elements (
   CONSTRAINT document_is_known EXPECT (document_title IS NOT NULL) ON VIOLATION FAIL UPDATE
@@ -42,7 +57,7 @@ AS SELECT
   e.value:type::string AS element_type,
   e.value:bbox[0]:page_id::int + 1 AS page,
   e.value:content::string AS content
-FROM doc_parsed_files p
+FROM doc_parsed p
 LEFT JOIN ref_documents d USING (document_file),
 LATERAL variant_explode(p.parsed:document:elements) AS e;
 
@@ -91,3 +106,15 @@ SELECT
   concat(document_title, ', page ', page, ', ', coalesce(section, 'introduction'), '\n\n', body_text) AS chunk_text
 FROM grouped
 WHERE body_text <> '';
+
+
+-- Guard for the search index: every one of the ten documents must have chunks. CI syncs the index
+-- only after a successful pipeline run, so a run that lost a document can't reach the index.
+CREATE OR REFRESH MATERIALIZED VIEW check_documents_chunked (
+  CONSTRAINT every_document_has_chunks EXPECT (chunks > 0) ON VIOLATION FAIL UPDATE
+)
+COMMENT 'Data check, not for questions: the number of search chunks per company document, which must be above zero for all ten.'
+AS SELECT d.document_title, count(c.chunk_id) AS chunks
+FROM ref_documents d
+LEFT JOIN doc_chunks c ON c.source_document = d.document_title
+GROUP BY d.document_title;

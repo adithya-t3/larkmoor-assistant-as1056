@@ -40,6 +40,10 @@ resources:
       permissions:
         - group_name: ${var.reviewers_group}
           level: CAN_USE
+        # The chatbot calls this app. Listed here because these permissions replace the app's whole
+        # list on every deploy, which removed the CAN_USE the chatbot's app resource grants (9 Dec, 401).
+        - service_principal_name: ${resources.apps.chat_app.service_principal_client_id}
+          level: CAN_USE
 
     chat_app:
       name: chat-${var.schema}

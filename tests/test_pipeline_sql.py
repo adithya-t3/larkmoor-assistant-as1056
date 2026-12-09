@@ -12,7 +12,7 @@ GOLD_TABLES = {
     "gold_product_allergens", "gold_product_specs",
 }
 REFERENCE_TABLES = {"ref_promotion_limits", "ref_price_ceilings", "ref_price_endings", "ref_rebate_tiers", "ref_product_specs", "ref_documents"}
-DOCUMENT_TABLES = {"doc_parsed_files", "doc_elements", "doc_chunks"}
+DOCUMENT_TABLES = {"doc_parsed", "doc_elements", "doc_chunks"}
 
 MV_RE = re.compile(r"CREATE OR REFRESH (?:MATERIALIZED VIEW|STREAMING TABLE)\s+(\w+)", re.IGNORECASE)
 
@@ -28,7 +28,7 @@ def statements() -> dict[str, str]:
     return {name: body for name, body in zip(parts[0::2], parts[1::2])}
 
 
-CHECK_TABLES = {"check_source_row_counts"}
+CHECK_TABLES = {"check_source_row_counts", "check_documents_chunked"}
 BRIEF_ROW_COUNTS = {"sales": 165984, "products": 40, "stores": 60, "promotions": 134, "distributors": 6}
 
 
@@ -97,10 +97,17 @@ def test_calendar_follows_week_start():
     assert "date_trunc('MONTH', s.week_start)" in body
 
 
-def test_pdfs_are_parsed_once_by_a_streaming_table():
-    """Re-parsing every PDF on every run hit transient ai_parse_document errors (9 Dec)."""
-    body = statements()["doc_parsed_files"]
-    assert "CREATE OR REFRESH STREAMING TABLE doc_parsed_files" in all_sql()
-    assert "FROM STREAM read_files('${documents_path}'" in body
+def test_pdfs_are_parsed_with_up_to_three_attempts():
+    """ai_parse_document fails pages transiently (9 Dec): retry within the query, keep no bad parse."""
+    body = statements()["doc_parsed"]
+    assert "STREAMING TABLE" not in all_sql()
+    assert body.count("ai_parse_document(content, map('version', '2.0'))") == 3
+    assert body.count("error_status::string IS NULL THEN") == 2
     assert "parse_error IS NULL) ON VIOLATION FAIL UPDATE" in body
-    assert "FROM doc_parsed_files p" in statements()["doc_elements"]
+    assert "FROM doc_parsed p" in statements()["doc_elements"]
+
+
+def test_every_document_must_have_chunks():
+    body = statements()["check_documents_chunked"]
+    assert "EXPECT (chunks > 0) ON VIOLATION FAIL UPDATE" in body
+    assert "FROM ref_documents d" in body and "LEFT JOIN doc_chunks" in body

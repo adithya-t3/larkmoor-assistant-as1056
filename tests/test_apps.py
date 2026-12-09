@@ -164,6 +164,10 @@ def test_chatbot_reaches_the_mcp_server_and_the_model():
     assert env["LLM_MODEL"]["value_from"] == "llm-endpoint"
     res = {r["name"]: r for r in chat["resources"]}
     assert res["mcp-server"]["app"] == {"name": "${resources.apps.mcp_app.name}", "permission": "CAN_USE"}
+    # The MCP app's own permission list must name the chatbot too: it replaces the app's whole
+    # list on deploy, which dropped the grant from the chatbot's app resource (9 Dec, HTTP 401).
+    assert {"service_principal_name": "${resources.apps.chat_app.service_principal_client_id}",
+            "level": "CAN_USE"} in apps()["mcp_app"]["permissions"]
     assert res["llm-endpoint"]["serving_endpoint"]["permission"] == "CAN_QUERY"
 
 
