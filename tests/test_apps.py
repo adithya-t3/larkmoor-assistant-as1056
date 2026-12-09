@@ -97,6 +97,25 @@ def test_mcp_server_exposes_exactly_the_two_tools():
     assert names == ["ask_genie", "search_documents"]
 
 
+def test_mcp_server_answers_on_mcp_and_api_paths():
+    """The Apps gateway lets another app's service principal through only on /api/ routes."""
+    from starlette.testclient import TestClient
+
+    app = importlib.import_module("server.app")
+    with TestClient(app.combined_app) as http:
+        body = {"jsonrpc": "2.0", "id": 1, "method": "tools/list", "params": {}}
+        for path in ["/mcp", "/api/mcp"]:  # one client: the session manager starts once per process
+            resp = http.post(path, json=body, headers={"Accept": "application/json, text/event-stream"})
+            assert resp.status_code == 200, path
+            assert "search_documents" in resp.text and "ask_genie" in resp.text, path
+        assert http.get("/api/health").json()["status"] == "ok"
+
+
+def test_chatbot_calls_the_mcp_server_under_api():
+    agent = (CHAT_DIR / "agent_server" / "agent.py").read_text()
+    assert '+ "/api/mcp"' in agent
+
+
 def test_mcp_server_requirements_match_the_chatbots_mcp_client():
     """databricks-openai (the chatbot's MCP client) needs mcp<2; the server is tested on the same line."""
     reqs = (MCP_DIR / "requirements.txt").read_text()

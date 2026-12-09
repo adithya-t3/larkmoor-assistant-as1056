@@ -51,7 +51,7 @@ _mcp_url_cache: str | None = None
 
 
 def resolve_mcp_url(workspace_client: WorkspaceClient | None = None) -> str:
-    """The MCP endpoint (…/mcp): the LARKMOOR_MCP_URL override if it is a full URL, else the
+    """The MCP endpoint (…/api/mcp): the LARKMOOR_MCP_URL override if it is a full URL, else the
     URL of the app named in LARKMOOR_MCP_APP. Cached once found."""
     global _mcp_url_cache
     if _mcp_url_cache:
@@ -61,7 +61,9 @@ def resolve_mcp_url(workspace_client: WorkspaceClient | None = None) -> str:
         app_url = (workspace_client or WorkspaceClient()).apps.get(LARKMOOR_MCP_APP).url or ""
         if app_url and not app_url.startswith(("https://", "http://")):
             app_url = "https://" + app_url
-        url = app_url.rstrip("/") + "/mcp" if app_url else ""
+        # /api/mcp, not /mcp: the Apps gateway accepts this app's service principal token only
+        # on /api/ routes and redirects it to the browser login elsewhere (HTTP 302, 9 Dec).
+        url = app_url.rstrip("/") + "/api/mcp" if app_url else ""
     if not url:
         raise RuntimeError(
             f"No MCP URL: LARKMOOR_MCP_URL={LARKMOOR_MCP_URL!r}, LARKMOOR_MCP_APP={LARKMOOR_MCP_APP!r}"
@@ -84,7 +86,7 @@ async def probe_mcp_health() -> None:
 
     url = "(unknown)"
     try:
-        url = resolve_mcp_url().removesuffix("/mcp") + "/health"
+        url = resolve_mcp_url().rsplit("/mcp", 1)[0] + "/health"
         headers = WorkspaceClient().config.authenticate()
         async with httpx.AsyncClient(timeout=20) as client:
             resp = await client.get(url, headers=headers)

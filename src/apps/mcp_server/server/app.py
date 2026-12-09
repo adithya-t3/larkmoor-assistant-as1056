@@ -2,13 +2,16 @@
 
 Based on Databricks' mcp-server-hello-world app template, using the official MCP Python SDK
 (the same mcp 1.x the chatbot's client uses). The MCP endpoint is /mcp (streamable HTTP,
-stateless, so any app replica can serve any request).
+stateless, so any app replica can serve any request), also served at /api/mcp: the Databricks
+Apps gateway accepts another app's service principal token only on /api/ routes and sends it to
+the browser login (HTTP 302) elsewhere. The chatbot uses /api/mcp; Claude Code can use either.
 """
 from databricks.sdk import WorkspaceClient
 from mcp.server.fastmcp import FastMCP
 from mcp.server.transport_security import TransportSecuritySettings
 from starlette.requests import Request
 from starlette.responses import JSONResponse
+from starlette.routing import Route
 
 from . import larkmoor_tools as tools
 from .security import SecurityMiddleware
@@ -60,9 +63,13 @@ def ask_genie(question: str) -> dict:
 
 
 @mcp.custom_route("/health", methods=["GET"])
+@mcp.custom_route("/api/health", methods=["GET"])
 async def health(request: Request) -> JSONResponse:
     return JSONResponse({"status": "ok", "tools": ["search_documents", "ask_genie"]})
 
 
 combined_app = mcp.streamable_http_app()
-combined_app.add_middleware(SecurityMiddleware, origin_checked_paths={"/mcp"})
+# Serve the same MCP handler at /api/mcp too (see the module docstring).
+_mcp_route = next(r for r in combined_app.router.routes if getattr(r, "path", None) == "/mcp")
+combined_app.router.routes.append(Route("/api/mcp", endpoint=_mcp_route.endpoint))
+combined_app.add_middleware(SecurityMiddleware, origin_checked_paths={"/mcp", "/api/mcp"})
