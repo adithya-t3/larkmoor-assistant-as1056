@@ -66,15 +66,17 @@ bundle_deploy:
     # setup (doc_chunks missing), the first deploy creates everything up to the index and stops there;
     # the pipeline then builds doc_chunks and a second deploy creates the index, which syncs itself.
     # Every later run deploys once, refreshes the tables, then syncs the index from doc_chunks.
+    # A pipeline update is retried once: on 9 Dec ai_parse_document failed one PDF with a service-side
+    # error ("image decoding server is not configured") that was gone a few minutes later.
     - |
       if databricks tables exists "ai_workshop.as1056.doc_chunks" -o json | grep -q '"table_exists": *true'; then
         databricks bundle deploy -t workshop
-        databricks bundle run larkmoor_pipeline -t workshop
+        databricks bundle run larkmoor_pipeline -t workshop || { echo "Pipeline update failed; retrying once in 60s (ai_parse_document can fail transiently)."; sleep 60; databricks bundle run larkmoor_pipeline -t workshop; }
         databricks vector-search-indexes sync-index "ai_workshop.as1056.doc_chunks_index"
       else
         echo "doc_chunks doesn't exist yet: deploying, building the tables, then deploying again to create the search index."
         databricks bundle deploy -t workshop || echo "First deploy stopped before the search index, as expected on a fresh setup."
-        databricks bundle run larkmoor_pipeline -t workshop
+        databricks bundle run larkmoor_pipeline -t workshop || { echo "Pipeline update failed; retrying once in 60s (ai_parse_document can fail transiently)."; sleep 60; databricks bundle run larkmoor_pipeline -t workshop; }
         databricks bundle deploy -t workshop
       fi
     # Start the apps with the code just deployed: the MCP server first, since the chatbot calls it.

@@ -92,6 +92,14 @@ def test_ci_syncs_index_after_the_pipeline_runs():
     assert f'tables exists "{bundle_catalog_schema()}.doc_chunks"' in script
 
 
+
+def test_ci_retries_a_failed_pipeline_update_once():
+    script = "\n".join(load(ROOT / ".gitlab-ci.yml")["bundle_deploy"]["script"])
+    retry = "databricks bundle run larkmoor_pipeline -t workshop || {"
+    assert script.count(retry) == 2  # both the normal and the fresh-setup branch
+    assert script.count("bundle run larkmoor_pipeline") == 4
+
+
 # --- Genie Agent -------------------------------------------------------------------------------
 
 def space() -> dict:
