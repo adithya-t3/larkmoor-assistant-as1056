@@ -1,0 +1,31 @@
+# The chatbot's model: gpt-4.1-nano from the workshop's Azure AI Foundry portal, served through a
+# Databricks external model endpoint (10 Dec). The brief asks for a Databricks-hosted Claude, but
+# the organisers said to use gpt-4.1-nano only (docs/project-plan.md). Going through a Databricks
+# endpoint keeps the chatbot code, its app authorization (CAN_QUERY via an app resource) and its
+# MLflow traces as they were; only the endpoint behind LLM_MODEL changes.
+#
+# The Foundry key is never in the repo: it's in the Databricks secret scope larkmoor-<schema>,
+# key foundry-key, put there by hand. The deploy service principal needs READ on that scope,
+# because the endpoint reads the secret as its creator.
+resources:
+  model_serving_endpoints:
+    chat_model:
+      name: larkmoor-chat-model-${var.schema}
+      config:
+        served_entities:
+          - name: foundry-gpt-4-1-nano
+            external_model:
+              name: ${var.foundry_deployment}
+              provider: openai
+              task: llm/v1/chat
+              # Foundry's v1 endpoint is OpenAI-compatible: the openai provider calls
+              # <base>/chat/completions with the deployment name as the model, no API version.
+              openai_config:
+                openai_api_type: openai
+                openai_api_base: ${var.foundry_api_base}
+                openai_api_key: "{{secrets/larkmoor-${var.schema}/foundry-key}}"
+      permissions:
+        # The chatbot queries this endpoint. Listed here because a bundle permission list replaces
+        # the endpoint's whole list on deploy, which would drop the grant from the app resource.
+        - service_principal_name: ${resources.apps.chat_app.service_principal_client_id}
+          level: CAN_QUERY

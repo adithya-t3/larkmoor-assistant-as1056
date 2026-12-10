@@ -28,7 +28,7 @@ from agent_server.utils import (
 # databricks.yml and app.yaml set LLM_MODEL from it, so changing the endpoint
 # there changes both the model and the app's permission to query it. The default
 # is used when LLM_MODEL isn't set, for example in local runs.
-LLM_MODEL = os.getenv("LLM_MODEL", "databricks-claude-sonnet-5-5")
+LLM_MODEL = os.getenv("LLM_MODEL", "larkmoor-chat-model-as1056")  # gpt-4.1-nano, resources/chat_model.yml
 print(f"Agent model: {LLM_MODEL} (from {'LLM_MODEL' if os.getenv('LLM_MODEL') else 'default'})", flush=True)
 
 logger = logging.getLogger(__name__)

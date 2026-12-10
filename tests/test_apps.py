@@ -229,3 +229,41 @@ def test_claude_code_config_reaches_the_mcp_app_without_a_stored_token():
     assert "headers" not in server  # the token comes from the helper at connection time
     helper = (ROOT / "scripts" / "mcp_headers.sh").read_text()
     assert "databricks auth token" in helper and '"Authorization": "Bearer "' in helper
+
+
+# --- The chatbot's model (gpt-4.1-nano via a Databricks external model endpoint) ------------------
+
+def chat_model_endpoint() -> dict:
+    return yaml.safe_load((ROOT / "resources" / "chat_model.yml").read_text())["resources"]["model_serving_endpoints"]["chat_model"]
+
+
+def test_chatbot_runs_on_the_foundry_nano_endpoint():
+    res = {r["name"]: r for r in apps()["chat_app"]["resources"]}
+    assert res["llm-endpoint"]["serving_endpoint"] == {
+        "name": "${resources.model_serving_endpoints.chat_model.name}", "permission": "CAN_QUERY"}
+    entity = chat_model_endpoint()["config"]["served_entities"][0]["external_model"]
+    assert entity["provider"] == "openai" and entity["task"] == "llm/v1/chat"
+    cfg = entity["openai_config"]
+    assert cfg["openai_api_type"] == "openai"  # Foundry's OpenAI-compatible v1 endpoint
+    assert cfg["openai_api_base"] == "${var.foundry_api_base}"
+    assert entity["name"] == "${var.foundry_deployment}"
+
+
+def test_foundry_key_comes_from_a_databricks_secret():
+    cfg = chat_model_endpoint()["config"]["served_entities"][0]["external_model"]["openai_config"]
+    assert cfg["openai_api_key"] == "{{secrets/larkmoor-${var.schema}/foundry-key}}"
+    assert "openai_api_key_plaintext" not in cfg
+
+
+def test_chatbot_keeps_query_access_to_its_model():
+    """A bundle permission list replaces the endpoint's whole list, so it must name the chatbot."""
+    assert {"service_principal_name": "${resources.apps.chat_app.service_principal_client_id}",
+            "level": "CAN_QUERY"} in chat_model_endpoint()["permissions"]
+
+
+def test_foundry_details_are_filled_in():
+    """Guard: CI must not deploy the endpoint with placeholder values."""
+    variables = yaml.safe_load((ROOT / "databricks.yml").read_text())["variables"]
+    assert variables["foundry_api_base"]["default"].startswith("https://")
+    assert variables["foundry_api_base"]["default"].endswith("/openai/v1")
+    assert variables["foundry_deployment"]["default"] == "gpt-4.1-nano"

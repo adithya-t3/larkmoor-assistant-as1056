@@ -26,9 +26,14 @@ variables:
     # The workshop's Serverless Starter Warehouse (round 5, Q6). Genie runs its queries here.
     description: SQL warehouse used by the Genie Agent.
     default: 7bbe2fca8b4e88bd
-  chat_model:
-    description: Databricks-hosted Claude endpoint the chatbot runs on (round 6, Q2).
-    default: databricks-claude-sonnet-5-5
+  # The chatbot's model, gpt-4.1-nano in the workshop's Azure AI Foundry (resources/chat_model.yml).
+  # Neither is secret; the key is in the Databricks secret scope larkmoor-<schema>.
+  foundry_api_base:
+    description: OpenAI-compatible (v1) endpoint of the workshop's Azure AI Foundry resource, given by the organisers.
+    default: https://ai-workshop-databricks-foundry.services.ai.azure.com/openai/v1
+  foundry_deployment:
+    description: Name of the gpt-4.1-nano deployment in the Foundry portal; the v1 API takes it as the model name.
+    default: gpt-4.1-nano
   embedding_model:
     description: Databricks-hosted embedding endpoint for the document index (round 5, Q2).
     default: databricks-gte-large-en

@@ -76,9 +76,9 @@ resources:
             experiment_id: ${resources.experiments.chat_traces.id}
             permission: CAN_MANAGE
         - name: llm-endpoint
-          # Round 6, Q2. To change the model, change the endpoint here.
+          # gpt-4.1-nano via our external model endpoint (resources/chat_model.yml), 10 Dec.
           serving_endpoint:
-            name: ${var.chat_model}
+            name: ${resources.model_serving_endpoints.chat_model.name}
             permission: CAN_QUERY
         - name: mcp-server
           app:

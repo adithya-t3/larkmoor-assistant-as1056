@@ -20,7 +20,7 @@ and is deployed only by the GitLab pipeline.
 | `src/pipeline/transformations/` | Pipeline SQL: `01_load_tables.sql` (5 source tables, failing on null key columns), `02_gold_sales.sql`, `03_gold_aggregates.sql`, `04_checks.sql` (row counts must match the brief), `05_reference.sql` and `06_policy_checks.sql` (rules from the documents), `07_documents.sql` (PDF parsing and chunking) |
 | `resources/apps.yml` | The two apps, `mcp-as1056` and `chat-as1056`, and the MLflow experiment for chatbot traces |
 | `src/apps/mcp_server/` | MCP server app: `search_documents` (AI Search over the documents) and `ask_genie` (the Genie Agents API), each result citing its source |
-| `src/apps/chat/` | Chatbot app, from Databricks' `agent-openai-agents-sdk` template: MLflow ResponsesAgent on the MLflow agent server, Claude Sonnet 5.5, tools from the MCP server. Its instructions are `agent_server/instructions.py` plus `agent_server/answer_rules.md` |
+| `src/apps/chat/` | Chatbot app, from Databricks' `agent-openai-agents-sdk` template: MLflow ResponsesAgent on the MLflow agent server, gpt-4.1-nano from the workshop's Azure AI Foundry through a Databricks external model endpoint (`resources/chat_model.yml`), tools from the MCP server. Its instructions are `agent_server/instructions.py` plus `agent_server/answer_rules.md` |
 | `scripts/smoke_test_apps.py` | Run by CI after each deploy: asks the chatbot a document, a table and a decline question |
 | `src/genie/` | The Genie Agent definition: `build_space.py` (tables, instructions, 8 example SQLs, 8 benchmarks) writes `larkmoor.geniespace.json` |
 | `tests/` | Unit tests run in CI (no workspace needed) |
