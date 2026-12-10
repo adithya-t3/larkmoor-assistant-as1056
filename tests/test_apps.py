@@ -267,3 +267,12 @@ def test_foundry_details_are_filled_in():
     assert variables["foundry_api_base"]["default"].startswith("https://")
     assert variables["foundry_api_base"]["default"].endswith("/openai/v1")
     assert variables["foundry_deployment"]["default"] == "gpt-4.1-nano"
+
+
+def test_citation_examples_keep_the_document_number():
+    """gpt-4.1-nano copies examples literally: an example without "02" gave citations without it."""
+    rules = (CHAT_DIR / "agent_server" / "answer_rules.md").read_text()
+    guide = (CHAT_DIR / "agent_server" / "instructions.py").read_text()
+    assert '"Trade promotion policy, page 2"' not in rules
+    assert "02 Trade promotion policy, page 2" in rules and "02 Trade promotion policy, page 2" in guide
+    assert "Every answer about promotion breaches must say this" in rules
