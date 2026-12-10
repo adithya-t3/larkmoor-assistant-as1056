@@ -52,7 +52,10 @@ def document_source(source_document: str, source_page) -> str:
     return f"{source_document}, page {int(source_page)}"
 
 
-def search_documents(client, query: str, num_results: int = 5) -> dict:
+DEFAULT_RESULTS = 8  # 10 Dec: nano searched "2026 consumer research" and the answer page ranked 7th
+
+
+def search_documents(client, query: str, num_results: int = DEFAULT_RESULTS) -> dict:
     """Hybrid (keyword + vector) search over the document chunks."""
     num_results = max(1, min(int(num_results), MAX_RESULTS))
     response = client.api_client.do(

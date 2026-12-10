@@ -101,3 +101,25 @@ def test_facts_before_lowercase_words_still_count():
     duration = mcp({"results": [{"source": "02 Trade promotion policy, page 2", "text": "Maximum duration: 28 days (4 weeks)."}]})
     assert sources_line("Which promotions broke the policy?", "PR-2026-028 ran 42 days against 28 days.", [duration]) \
         == "Sources: 02 Trade promotion policy, page 2"
+
+
+from agent_server.sources import SIX_WEEK_NOTE, finish_answer  # noqa: E402
+
+COMPLIANCE = mcp({"question": "breaches", "tables": ["gold_promotion_compliance"],
+                  "rows": [["PR-2026-022", "Maximum discount", "Breach"]]})
+
+
+def test_breach_answers_get_the_six_week_note_before_sources():
+    out = finish_answer("Which promotions broke the policy?", "PR-2026-022 offered 25% against 20%.\n\nSources: junk", [COMPLIANCE])
+    assert out == f"PR-2026-022 offered 25% against 20%.\n\n{SIX_WEEK_NOTE}\n\nSources: table gold_promotion_compliance"
+
+
+def test_no_note_when_the_answer_already_has_it_or_the_table_wasnt_used():
+    said = "PR-2026-022 broke the discount rule. The 6-week rule can't be checked."
+    assert SIX_WEEK_NOTE not in finish_answer("q", said, [COMPLIANCE])
+    assert SIX_WEEK_NOTE not in finish_answer("q", "It was US$11,562,551.25.", [GENIE_Q2])
+
+
+def test_finished_answer_starts_with_the_model_text_so_streaming_can_append():
+    text = "PR-2026-022 offered 25% against 20%."
+    assert finish_answer("q", text, [COMPLIANCE]).startswith(text)

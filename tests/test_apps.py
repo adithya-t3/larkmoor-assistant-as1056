@@ -89,6 +89,13 @@ def test_tables_found_in_genie_sql(sql, tables):
     assert tools.tables_in_sql(sql) == tables
 
 
+def test_search_returns_eight_results_by_default_and_asks_for_key_words():
+    import inspect
+    assert inspect.signature(tools.search_documents).parameters["num_results"].default == 8
+    app_py = (ROOT / "src" / "apps" / "mcp_server" / "server" / "app.py").read_text()
+    assert "num_results: int = 8" in app_py and "keep the question's own key words" in app_py
+
+
 def test_names_a_query_defines_itself_are_not_tables():
     sql = ("WITH regional AS (SELECT region, SUM(net_revenue_usd) r FROM `ai_workshop`.`as1056`.`gold_sales` GROUP BY region), "
            "ranked AS (SELECT * FROM regional) SELECT * FROM ranked")
@@ -153,7 +160,8 @@ def test_agent_builds_sources_in_code_at_temperature_zero():
     agent = (CHAT_DIR / "agent_server" / "agent.py").read_text()
     assert "model_settings=ModelSettings(temperature=0)" in agent
     assert "output=add_sources(items, last_user_text(messages))" in agent  # invoke
-    assert "with_sources(text, sources_line(question, text, tool_outputs))" in agent  # stream
+    assert "finish_answer(question, text, tool_outputs)" in agent  # stream
+    assert "finish_answer(question, text, outputs)" in agent
 
 
 def test_chatbot_uses_the_mcp_server_not_template_tools():

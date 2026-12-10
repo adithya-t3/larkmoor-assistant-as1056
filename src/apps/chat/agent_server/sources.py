@@ -98,3 +98,29 @@ def with_sources(answer: str, line: str) -> str:
             break
     body = "\n".join(lines).rstrip()
     return f"{body}\n\n{line}" if body else line
+
+
+SIX_WEEK_NOTE = ("The rule that promotions be requested at least 6 weeks ahead (trade promotion policy 3.4) "
+                 "can't be checked: the data has no request or approval dates.")
+_SIX_WEEK = re.compile(r"\b(?:6|six)[- ]weeks?\b", re.IGNORECASE)
+
+
+def needs_six_week_note(answer: str, tool_outputs: list) -> bool:
+    """True when the answer used the promotion compliance table and doesn't mention the 6-week
+    rule. gpt-4.1-nano dropped this caveat in three runs out of three (10 Dec)."""
+    if _SIX_WEEK.search(answer or ""):
+        return False
+    for raw in tool_outputs:
+        result = parse_tool_output(raw)
+        if result and result.get("rows") and "gold_promotion_compliance" in (result.get("tables") or []):
+            return True
+    return False
+
+
+def finish_answer(question: str, answer: str, tool_outputs: list) -> str:
+    """The answer as the user sees it: model text, any caveat the rules require, then the
+    Sources line built from the tool results."""
+    body = with_sources(answer, "").rstrip()  # drops any Sources line the model wrote
+    if needs_six_week_note(body, tool_outputs):
+        body = f"{body}\n\n{SIX_WEEK_NOTE}" if body else SIX_WEEK_NOTE
+    return with_sources(body, sources_line(question, body, tool_outputs))

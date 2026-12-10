@@ -36,15 +36,17 @@ def client() -> WorkspaceClient:
 
 
 @mcp.tool()
-def search_documents(query: str, num_results: int = 5) -> dict:
+def search_documents(query: str, num_results: int = 8) -> dict:
     """Search Larkmoor Foods' ten company documents: strategy, trade promotion policy, pricing
     guidelines, the Northline distribution agreement, the Q3 FY2026 business review, the Snacks
     category plan, product specifications, returns and recall procedure, consumer research, and
     packaging commitments.
 
     Use it for policies, rules, targets, procedures, definitions and anything a document states.
+    query: keep the question's own key words, e.g. "purchase driver most shoppers consumer
+    research", not just the document's name: the query decides which pages come back.
     Each result has `source` (document title and page) to cite, the section, and the text.
-    num_results: 1 to 10, default 5.
+    num_results: 1 to 10, default 8.
     """
     return tools.search_documents(client(), query, num_results)
 

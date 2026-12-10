@@ -19,7 +19,7 @@ from mlflow.types.responses import (
 
 from agent_server.history import normalize_history_items
 from agent_server.instructions import INSTRUCTIONS
-from agent_server.sources import sources_line, with_sources
+from agent_server.sources import finish_answer
 from agent_server.utils import (
     get_session_id,
     process_agent_stream_events,
@@ -199,8 +199,7 @@ def add_sources(items: list[dict], question: str) -> list[dict]:
         item = items[idx]
         if item.get("type") == "message" and item.get("role") == "assistant":
             text = _message_text(item)
-            line = sources_line(question, text, outputs)
-            return items[:idx] + [_set_message_text(item, with_sources(text, line))] + items[idx + 1:]
+            return items[:idx] + [_set_message_text(item, finish_answer(question, text, outputs))] + items[idx + 1:]
     return items
 
 
@@ -263,10 +262,10 @@ async def stream_handler(
             yield event
 
         if held is not None:
-            # The final answer: stream the Sources line as one last delta, then the corrected message.
+            # The final answer: stream any caveat and the Sources line as one last delta, then the corrected message.
             item = held["item"]
             text = _message_text(item)
-            fixed = with_sources(text, sources_line(question, text, tool_outputs))
+            fixed = finish_answer(question, text, tool_outputs)
             if fixed.startswith(text):
                 yield {"type": "response.output_text.delta", "item_id": item.get("id"), "delta": fixed[len(text):]}
             yield {**held, "item": _set_message_text(item, fixed)}
