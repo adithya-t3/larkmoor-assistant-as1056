@@ -124,12 +124,19 @@ def test_mcp_server_requirements_match_the_chatbots_mcp_client():
 
 # --- Chatbot instructions ------------------------------------------------------------------
 
-def test_chatbot_instructions_require_sources_and_include_the_answer_rules():
+def test_chatbot_instructions_leave_sources_to_the_code_and_include_the_answer_rules():
     instructions = importlib.import_module("agent_server.instructions").INSTRUCTIONS
-    assert 'starts with "Sources:"' in instructions
-    assert "Sources: none (not in the" in instructions
+    assert 'Don\'t write a "Sources:" line' in instructions
+    assert "Only state facts that a tool returned" in instructions
     assert "# Answer rules" in instructions
     assert "never from memory" in instructions
+
+
+def test_agent_builds_sources_in_code_at_temperature_zero():
+    agent = (CHAT_DIR / "agent_server" / "agent.py").read_text()
+    assert "model_settings=ModelSettings(temperature=0)" in agent
+    assert "output=add_sources(items, last_user_text(messages))" in agent  # invoke
+    assert "with_sources(text, sources_line(question, text, tool_outputs))" in agent  # stream
 
 
 def test_chatbot_uses_the_mcp_server_not_template_tools():
@@ -269,10 +276,7 @@ def test_foundry_details_are_filled_in():
     assert variables["foundry_deployment"]["default"] == "gpt-4.1-nano"
 
 
-def test_citation_examples_keep_the_document_number():
-    """gpt-4.1-nano copies examples literally: an example without "02" gave citations without it."""
+def test_answer_rules_keep_the_six_week_caveat():
     rules = (CHAT_DIR / "agent_server" / "answer_rules.md").read_text()
-    guide = (CHAT_DIR / "agent_server" / "instructions.py").read_text()
-    assert '"Trade promotion policy, page 2"' not in rules
-    assert "02 Trade promotion policy, page 2" in rules and "02 Trade promotion policy, page 2" in guide
+    assert '"Trade promotion policy, page 2"' not in rules  # old example without the document number
     assert "Every answer about promotion breaches must say this" in rules

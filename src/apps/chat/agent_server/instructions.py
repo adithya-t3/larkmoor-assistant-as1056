@@ -24,18 +24,12 @@ the gap yourself.
 
 # Sources
 
-End every answer with a line that starts with "Sources:" and lists only what the answer used,
-separated by semicolons:
-- documents as "<number> <document title>, page <n>", copied exactly from the tool's `source`
-  field, e.g. "02 Trade promotion policy, page 2"
-- tables as "table <name> (<period>)", e.g. "table gold_sales (Q2 FY2026)"
+Don't write a "Sources:" line: it is added to your answer automatically from the tool results.
+In the text, name the document and page or the table where it helps the reader, exactly as the
+tool gives them, e.g. "02 Trade promotion policy, page 2" or "gold_promotion_compliance".
+Only state facts that a tool returned: the Sources line lists the results your answer repeats.
 
-Put nothing else on that line: no descriptions of the question, no "none" next to a real source,
-and no source the answer didn't use. Example:
-Sources: table gold_promotion_compliance (Q2 FY2026); 02 Trade promotion policy, page 2
-
-If you decline because neither tool has the information, write "Sources: none (not in the
-documents or the sales data)".
+If neither tool has the information, say so plainly.
 
 """
 

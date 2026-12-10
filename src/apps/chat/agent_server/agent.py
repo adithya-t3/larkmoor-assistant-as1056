@@ -5,7 +5,7 @@ from contextlib import AsyncExitStack
 from typing import AsyncGenerator
 
 import mlflow
-from agents import Agent, Runner, set_default_openai_api, set_default_openai_client
+from agents import Agent, ModelSettings, Runner, set_default_openai_api, set_default_openai_client
 from agents.tracing import set_trace_processors
 from databricks.sdk import WorkspaceClient
 from databricks_openai import AsyncDatabricksOpenAI
@@ -19,6 +19,7 @@ from mlflow.types.responses import (
 
 from agent_server.history import normalize_history_items
 from agent_server.instructions import INSTRUCTIONS
+from agent_server.sources import sources_line, with_sources
 from agent_server.utils import (
     get_session_id,
     process_agent_stream_events,
@@ -164,7 +165,43 @@ def create_agent(mcp_servers: list[McpServer] | None = None) -> Agent:
         instructions=INSTRUCTIONS,
         model=LLM_MODEL,
         mcp_servers=mcp_servers or [],
+        # Temperature 0: gpt-4.1-nano gave different answers to the same question run to run (10 Dec).
+        model_settings=ModelSettings(temperature=0),
     )
+
+
+def last_user_text(messages: list[dict]) -> str:
+    """The latest user message, to keep its own numbers out of the Sources matching."""
+    for item in reversed(messages):
+        if item.get("role") == "user":
+            content = item.get("content")
+            if isinstance(content, str):
+                return content
+            return " ".join(p.get("text", "") for p in content or [] if isinstance(p, dict))
+    return ""
+
+
+def _message_text(item: dict) -> str:
+    return "".join(p.get("text", "") for p in item.get("content") or [] if p.get("type") == "output_text")
+
+
+def _set_message_text(item: dict, text: str) -> dict:
+    """The message item with its text replaced (kept as one output_text part)."""
+    parts = [p for p in item.get("content") or [] if p.get("type") != "output_text"]
+    return {**item, "content": parts + [{"type": "output_text", "text": text, "annotations": []}]}
+
+
+def add_sources(items: list[dict], question: str) -> list[dict]:
+    """Replace the Sources line of the run's final assistant message with one built from the
+    tool results (agent_server/sources.py)."""
+    outputs = [i.get("output") for i in items if i.get("type") == "function_call_output"]
+    for idx in range(len(items) - 1, -1, -1):
+        item = items[idx]
+        if item.get("type") == "message" and item.get("role") == "assistant":
+            text = _message_text(item)
+            line = sources_line(question, text, outputs)
+            return items[:idx] + [_set_message_text(item, with_sources(text, line))] + items[idx + 1:]
+    return items
 
 
 def _text_item(text: str) -> dict:
@@ -187,7 +224,8 @@ async def invoke_handler(request: ResponsesAgentRequest) -> ResponsesAgentRespon
         agent = create_agent(mcp_servers=servers)
         messages = normalize_history_items([i.model_dump() for i in request.input])
         result = await Runner.run(agent, messages)
-        return ResponsesAgentResponse(output=[item.to_input_item() for item in result.new_items])
+        items = [item.to_input_item() for item in result.new_items]
+        return ResponsesAgentResponse(output=add_sources(items, last_user_text(messages)))
 
 
 @stream()
@@ -204,6 +242,31 @@ async def stream_handler(
         agent = create_agent(mcp_servers=servers)
         messages = normalize_history_items([i.model_dump() for i in request.input])
         result = Runner.run_streamed(agent, input=messages)
+        question = last_user_text(messages)
+        tool_outputs: list = []
+        held = None  # the latest finished assistant message, held back until we know it's the last
 
         async for event in process_agent_stream_events(result.stream_events()):
+            data = event if isinstance(event, dict) else event.model_dump(exclude_none=True)
+            item = data.get("item") or {}
+            if data.get("type") == "response.output_item.done" and item.get("type") == "function_call_output":
+                tool_outputs.append(item.get("output"))
+            if data.get("type") == "response.output_item.done" and item.get("type") == "message" \
+                    and item.get("role") == "assistant":
+                if held is not None:
+                    yield held
+                held = data
+                continue
+            if held is not None:
+                yield held
+                held = None
             yield event
+
+        if held is not None:
+            # The final answer: stream the Sources line as one last delta, then the corrected message.
+            item = held["item"]
+            text = _message_text(item)
+            fixed = with_sources(text, sources_line(question, text, tool_outputs))
+            if fixed.startswith(text):
+                yield {"type": "response.output_text.delta", "item_id": item.get("id"), "delta": fixed[len(text):]}
+            yield {**held, "item": _set_message_text(item, fixed)}
