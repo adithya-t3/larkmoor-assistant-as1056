@@ -89,6 +89,23 @@ def test_tables_found_in_genie_sql(sql, tables):
     assert tools.tables_in_sql(sql) == tables
 
 
+def test_names_a_query_defines_itself_are_not_tables():
+    sql = ("WITH regional AS (SELECT region, SUM(net_revenue_usd) r FROM `ai_workshop`.`as1056`.`gold_sales` GROUP BY region), "
+           "ranked AS (SELECT * FROM regional) SELECT * FROM ranked")
+    assert tools.tables_in_sql(sql) == ["gold_sales"]
+
+
+def test_search_results_turn_html_tables_into_plain_rows():
+    html = ("09 Consumer research summary 2026, page 1, 2. What makes shoppers choose a product\n\n"
+            "<table><tr><th>Purchase driver</th><th>Share of shoppers</th></tr>"
+            "<tr><td>Taste</td><td>71%</td></tr><tr><td>Price</td><td>58%</td></tr></table>")
+    text = tools.readable_text(html)
+    assert "<" not in text
+    assert "Purchase driver: Taste; Share of shoppers: 71%" in text
+    assert "Purchase driver: Price; Share of shoppers: 58%" in text
+    assert text.startswith("09 Consumer research summary 2026, page 1")
+
+
 # --- MCP server ----------------------------------------------------------------------------
 
 def test_mcp_server_exposes_exactly_the_two_tools():

@@ -18,6 +18,33 @@ MAX_RESULTS = 10
 MAX_ROWS = 50
 
 TABLE_RE = re.compile(r"(?:FROM|JOIN)\s+`?(?:\w+`?\.`?)?(?:\w+`?\.`?)?(\w+)`?", re.IGNORECASE)
+# Names a query defines for itself (WITH ranked AS (...), totals AS (...)): not tables to cite.
+CTE_RE = re.compile(r"(?:\bWITH|,)\s+`?(\w+)`?\s+AS\s*\(", re.IGNORECASE)
+HTML_ROW_RE = re.compile(r"<tr>(.*?)</tr>", re.IGNORECASE | re.DOTALL)
+HTML_CELL_RE = re.compile(r"<t[hd][^>]*>(.*?)</t[hd]>", re.IGNORECASE | re.DOTALL)
+HTML_TABLE_RE = re.compile(r"<table>.*?</table>", re.IGNORECASE | re.DOTALL)
+
+
+def table_as_text(html: str) -> str:
+    """An HTML table from ai_parse_document as plain lines, one per row, each cell named by its
+    column: "Purchase driver: Taste; Share of shoppers: 71%". gpt-4.1-nano misread the raw HTML
+    (10 Dec: it said the research didn't name the top purchase driver)."""
+    rows = [[re.sub(r"<[^>]+>", "", c).strip() for c in HTML_CELL_RE.findall(r)]
+            for r in HTML_ROW_RE.findall(html)]
+    rows = [r for r in rows if any(r)]
+    if len(rows) < 2:
+        return " ".join(" | ".join(r) for r in rows)
+    header, body = rows[0], rows[1:]
+    lines = []
+    for row in body:
+        cells = [f"{h}: {v}" if h else v for h, v in zip(header, row)] + row[len(header):]
+        lines.append("; ".join(cells))
+    return "\n".join(lines)
+
+
+def readable_text(chunk_text: str) -> str:
+    """Chunk text with any HTML tables turned into plain lines."""
+    return HTML_TABLE_RE.sub(lambda m: table_as_text(m.group(0)), chunk_text or "")
 
 
 def document_source(source_document: str, source_page) -> str:
@@ -47,15 +74,17 @@ def search_documents(client, query: str, num_results: int = 5) -> dict:
             "document": r["source_document"],
             "page": int(r["source_page"]),
             "section": r["section"],
-            "text": r["chunk_text"],
+            "text": readable_text(r["chunk_text"]),
             "score": round(float(r.get("score", 0)), 4),
         })
     return {"query": query, "results": results}
 
 
 def tables_in_sql(sql: str) -> list[str]:
-    """Names of the tables a query reads, e.g. ["gold_sales", "gold_product_allergens"]."""
-    return sorted({m.group(1) for m in TABLE_RE.finditer(sql or "")})
+    """Names of the tables a query reads, e.g. ["gold_sales", "gold_product_allergens"], leaving
+    out the names the query defines for itself in a WITH clause."""
+    own = {m.group(1).lower() for m in CTE_RE.finditer(sql or "")}
+    return sorted({m.group(1) for m in TABLE_RE.finditer(sql or "") if m.group(1).lower() not in own})
 
 
 def ask_genie(client, question: str) -> dict:

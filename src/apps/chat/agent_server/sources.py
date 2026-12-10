@@ -22,6 +22,10 @@ MAX_PAGES = 2
 # 25%, $47,872.99, 11,681, 2.0, 4 (as in "4 hours"). Commas and trailing ".0" are normalised away.
 _NUMBER = re.compile(r"\d[\d,]*(?:\.\d+)?")
 _SOURCES_LINE = re.compile(r"^\s*\**\s*sources?\s*\**\s*:", re.IGNORECASE)
+# References, not facts: "page 2", "section 3.2", "02 Trade promotion policy", "(3.1)".
+# Case-sensitive on purpose: "02 Trade" is a document number, "42 days" is a fact.
+_REFERENCES = re.compile(
+    r"\b[Pp]ages?\s+\d+|\b[Ss]ections?\s+[\d.]+|\b\d{2}\s+(?=[A-Z][a-z])|\(\s*\d+(?:\.\d+)+\s*\)|\b\d+\.\d+(?=\s+[A-Z])")
 
 
 def _numbers(text: str) -> set[str]:
@@ -57,7 +61,7 @@ def sources_line(question: str, answer: str, tool_outputs: list) -> str:
     """The Sources line for an answer, from the raw outputs of the run's tool calls."""
     tables: list[str] = []
     pages: list[tuple[int, int, str]] = []  # (-facts shared, search order, "<doc>, page <n>")
-    answer_facts = _numbers(answer) - _numbers(question)
+    answer_facts = _numbers(_REFERENCES.sub(" ", answer or "")) - _numbers(question)
     order = 0
     for raw in tool_outputs:
         result = parse_tool_output(raw)

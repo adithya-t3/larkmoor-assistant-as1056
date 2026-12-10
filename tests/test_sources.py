@@ -87,3 +87,17 @@ def test_model_written_sources_line_is_replaced():
     assert with_sources(answer, "Sources: X") == "Within 4 hours.\n\nSources: X"
     assert with_sources("Within 4 hours.", "Sources: X") == "Within 4 hours.\n\nSources: X"
     assert with_sources("**Sources:** junk", "Sources: X") == "Sources: X"
+
+
+def test_page_and_section_numbers_are_not_facts():
+    """10 Dec: "policy section 3.2, page 2" made page 2 look used for a wrong 30% answer."""
+    pages = mcp({"results": [{"source": "02 Trade promotion policy, page 2", "text": "3.2 Maximum duration: 4 weeks. Snacks 25%"}]})
+    assert sources_line("Snacks maximum discount?", "It is 30%, see policy section 3.2, page 2 (02 Trade promotion policy).", [pages]) == NONE_LINE
+    assert sources_line("Snacks maximum discount?", "It is 25% (02 Trade promotion policy, page 2).", [pages]) \
+        == "Sources: 02 Trade promotion policy, page 2"
+
+
+def test_facts_before_lowercase_words_still_count():
+    duration = mcp({"results": [{"source": "02 Trade promotion policy, page 2", "text": "Maximum duration: 28 days (4 weeks)."}]})
+    assert sources_line("Which promotions broke the policy?", "PR-2026-028 ran 42 days against 28 days.", [duration]) \
+        == "Sources: 02 Trade promotion policy, page 2"
