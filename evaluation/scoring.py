@@ -45,7 +45,11 @@ def sources_line(answer: str) -> str:
 
 
 def check_facts(answer: str, question: dict) -> tuple[bool, str]:
-    missing = [f for f in question.get("facts", []) if not has_fact(answer, f)]
+    missing = []
+    for entry in question.get("facts", []):
+        options = entry if isinstance(entry, list) else [entry]
+        if not any(has_fact(answer, option) for option in options):
+            missing.append(" or ".join(options))
     if missing:
         return False, "missing: " + ", ".join(missing)
     return True, "all facts present" if question.get("facts") else "no facts expected"

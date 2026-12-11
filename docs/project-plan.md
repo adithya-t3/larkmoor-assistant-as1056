@@ -154,3 +154,5 @@ Never cut:
     - The answer rules say to try the other tool before declining.
     - The Genie instruction gives the data's range and forbids returning 0 for a period outside it.
     - Every Genie result now carries `data_covers`.
+  - Next run (commit `059dbac`, MLflow run `8dd1c2d80bec49aab75af7c7e9d4e72e`): 30 of 34, and the job failed. X3 now declines ("the sales data only covers from FY2025 Q1 to FY2026 Q3"). D9 still went to Genie only: the description and rule didn't change nano's tool choice. C1 named the two breaching promotions by product instead of ID, which the expected answer didn't allow. C8 (said the wrong products) and X4 (gave figures instead of declining) were right in the previous run, so they vary between runs.
+  - Fixes: `ask_genie` now runs a document search itself when Genie can't answer from the tables (it returns no SQL), and returns those results with the Genie answer, so the Sources line can cite the page. An expected fact can now be any of several names, so C1 accepts either the promotion ID or the product.

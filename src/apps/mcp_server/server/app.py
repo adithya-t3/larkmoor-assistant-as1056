@@ -65,11 +65,12 @@ async def ask_genie(question: str) -> dict:
 
     Not for survey results (purchase drivers, brand awareness, net promoter scores, online
     shopping), policies, targets or procedures: those are in the documents (search_documents).
+    If Genie can't answer from the tables, the result also holds document search results.
 
     Ask one specific question at a time and name the period. Returns the SQL Genie ran, the
     result rows (up to 50), and `sources`: the tables to cite.
     """
-    return await anyio.to_thread.run_sync(tools.ask_genie, client(), question)
+    return await anyio.to_thread.run_sync(tools.ask_genie_or_documents, client(), question)
 
 
 @mcp.custom_route("/health", methods=["GET"])

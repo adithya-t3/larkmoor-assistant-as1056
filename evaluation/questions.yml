@@ -3,7 +3,8 @@
 #
 # Every expected answer was checked on 11 Dec against the gold tables (SQL on the warehouse)
 # or the document page it cites.
-#   facts:   every string must appear in the answer. Matching ignores case, thousands
+#   facts:   every entry must appear in the answer; an entry that is a list is met by any
+#            one of its items (a promotion's ID or its product). Matching ignores case, thousands
 #            separators and a trailing ".0", so "2%" matches "2.0%" and "11562551" matches
 #            "US$11,562,551.25".
 #   sources: every entry must appear in the Sources line. An entry that is a list is met
@@ -66,7 +67,8 @@ questions:
     brief: true
     kind: combined
     question: Which promotions that started in Q2 FY2026 broke the trade promotion policy, and which rule did each break?
-    facts: ["PR-2026-022", "PR-2026-028", "6 weeks"]
+    # Named by ID or by product: both identify the promotion (11 Dec run named products only).
+    facts: [["PR-2026-022", "Brookfizz Ginger Ale"], ["PR-2026-028", "Oat and Raisin Bars"], "6 weeks"]
     sources: ["gold_promotion_compliance"]
   - id: C2
     brief: true

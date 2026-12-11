@@ -95,7 +95,7 @@ def test_mcp_tools_run_concurrently(monkeypatch):
     sys.path.insert(0, str(ROOT / "src" / "apps" / "mcp_server"))
     app = importlib.import_module("server.app")
     monkeypatch.setattr(app, "client", lambda: None)
-    monkeypatch.setattr(app.tools, "ask_genie", lambda c, q: time.sleep(0.5) or {"q": q})
+    monkeypatch.setattr(app.tools, "ask_genie_or_documents", lambda c, q: time.sleep(0.5) or {"q": q})
 
     async def five():
         start = time.perf_counter()
@@ -340,3 +340,17 @@ def test_survey_questions_go_to_the_documents():
     assert "net promoter scores" in app_py and "those are in the documents (search_documents)" in app_py
     rules = (CHAT_DIR / "agent_server" / "answer_rules.md").read_text()
     assert "try the other tool" in rules
+
+
+def test_genie_without_sql_falls_back_to_document_search(monkeypatch):
+    """11 Dec: the net promoter score question went to Genie only and was declined."""
+    monkeypatch.setattr(tools, "GENIE_SPACE_ID", "space")
+    searched = []
+    monkeypatch.setattr(tools, "search_documents", lambda c, q: searched.append(q) or {
+        "query": q, "results": [{"source": "09 Consumer research summary 2026, page 2", "text": "Puffwick 18"}]})
+    out = tools.ask_genie_or_documents(fake_genie(None, [], "No survey data in these tables."), "Lowest NPS?")
+    assert searched == ["Lowest NPS?"]
+    assert out["results"][0]["source"] == "09 Consumer research summary 2026, page 2" and "note" in out
+    searched.clear()
+    out = tools.ask_genie_or_documents(fake_genie("SELECT 1 FROM gold_sales", [["1"]]), "Q2 revenue?")
+    assert searched == [] and "results" not in out

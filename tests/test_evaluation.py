@@ -117,3 +117,11 @@ def test_ci_runs_the_evaluation_after_deploy_on_main():
 def test_reviewers_can_read_the_evaluation_runs():
     experiments = yaml.safe_load((ROOT / "resources" / "apps.yml").read_text())["resources"]["experiments"]
     assert {"group_name": "${var.reviewers_group}", "level": "CAN_READ"} in experiments["eval_runs"]["permissions"]
+
+
+def test_a_fact_can_be_any_of_several_names():
+    q = {"kind": "combined", "facts": [["PR-2026-022", "Brookfizz Ginger Ale"], "6 weeks"], "sources": ["gold_promotion_compliance"]}
+    line = "\n\nSources: table gold_promotion_compliance"
+    assert score("Brookfizz Ginger Ale broke the discount rule. The 6 weeks rule can't be checked." + line, q)["correct"]
+    assert score("PR-2026-022 broke it; 6 weeks rule unknown." + line, q)["correct"]
+    assert not score("Something broke it; 6 weeks rule unknown." + line, q)["correct"]

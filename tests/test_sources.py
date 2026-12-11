@@ -123,3 +123,10 @@ def test_no_note_when_the_answer_already_has_it_or_the_table_wasnt_used():
 def test_finished_answer_starts_with_the_model_text_so_streaming_can_append():
     text = "PR-2026-022 offered 25% against 20%."
     assert finish_answer("q", text, [COMPLIANCE]).startswith(text)
+
+
+def test_pages_from_a_genie_fallback_are_cited():
+    fallback = mcp({"question": "nps", "sql": None, "tables": [], "rows": [],
+                    "results": [{"source": "09 Consumer research summary 2026, page 2", "text": "Puffwick 18"}]})
+    assert sources_line("Which brand has the lowest net promoter score?", "Puffwick, with 18.", [fallback]) \
+        == "Sources: 09 Consumer research summary 2026, page 2"

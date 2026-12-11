@@ -121,3 +121,19 @@ def ask_genie(client, question: str) -> dict:
     if answer["sql"] is None and answer["text"] is None:
         answer["text"] = "Genie returned no answer."
     return answer
+
+
+def ask_genie_or_documents(client, question: str) -> dict:
+    """Ask Genie; when it can't answer from the tables (no SQL), also search the documents.
+
+    11 Dec: gpt-4.1-nano sent "which brand has the lowest net promoter score?" to Genie only, and
+    declined when Genie said the tables have no survey data, although the answer is in document 09.
+    Telling it to try the other tool didn't change that, so the tool does it.
+    """
+    answer = ask_genie(client, question)
+    if answer["sql"] is None:
+        answer["results"] = search_documents(client, question)["results"]
+        answer["note"] = ("Genie couldn't answer from the tables. The document search results below "
+                          "may answer it: use them if they do, and cite their source.")
+    return answer
+
