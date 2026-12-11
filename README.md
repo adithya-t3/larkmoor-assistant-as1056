@@ -6,7 +6,7 @@ and is deployed only by the GitLab pipeline.
 
 > Status (11 Dec): the data pipeline, reference tables, document search index, Genie Agent, MCP
 > server app and chatbot app are deployed by CI, and the chatbot passes CI's document, table and
-> decline checks. The AI/BI dashboard is added to the bundle. The evaluation set is still to come.
+> decline checks. The AI/BI dashboard is live, and the evaluation set is scored in MLflow after every deploy.
 
 ## What's in the repo
 
@@ -25,8 +25,9 @@ and is deployed only by the GitLab pipeline.
 | `resources/dashboard.yml` | AI/BI dashboard, published with the deploy service principal's credentials and shared with reviewers (CAN RUN) |
 | `src/dashboard/` | The dashboard: `build_dashboard.py` (two datasets, five filters, 15 widgets) writes `larkmoor.lvdash.json`. It shows net revenue by quarter, region and category, and promotion activity with the policy breaches |
 | `src/genie/` | The Genie Agent definition: `build_space.py` (tables, instructions, 8 example SQLs, 8 benchmarks) writes `larkmoor.geniespace.json` |
+| `evaluation/` | The evaluation set: `questions.yml` (the brief's 13 questions and 21 more, with checked answers), `scoring.py` (facts and sources checks) and `run_eval.py`, which CI runs after each deploy. It scores the deployed chatbot in MLflow (experiment `larkmoor-eval-as1056`, readable by reviewers) and fails if a brief question is wrong |
 | `tests/` | Unit tests run in CI (no workspace needed) |
-| `.gitlab-ci.yml` | CI: tests on every push, validate + deploy on `main` |
+| `.gitlab-ci.yml` | CI: tests on every push; validate, deploy and evaluate on `main` |
 
 ## Where it lives
 

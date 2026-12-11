@@ -9,6 +9,7 @@ stages:
   - test
   - validate
   - deploy
+  - evaluate
 
 variables:
   DATABRICKS_CLI_VERSION: "1.28.0"
@@ -88,5 +89,18 @@ bundle_deploy:
   resource_group: workshop
   environment:
     name: workshop
+  rules:
+    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
+
+# The evaluation set (evaluation/questions.yml) against the app just deployed, scored in MLflow.
+# Fails if any of the brief's 13 questions is wrong after one retry; the others are reported only.
+evaluate:
+  <<: *databricks_cli
+  stage: evaluate
+  script:
+    - pip install -q "mlflow[databricks]>=3.4,<4" pyyaml
+    - export LARKMOOR_EVAL_EXPERIMENT_ID=$(databricks bundle summary -t workshop -o json | python3 -c "import json,sys; print(json.load(sys.stdin)['resources']['experiments']['eval_runs']['id'])")
+    - python3 evaluation/run_eval.py as1056
+  resource_group: workshop
   rules:
     - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH

@@ -13,6 +13,12 @@ resources:
         # Listed here too, or the bundle-wide permissions would override the app's own grant.
         - service_principal_name: ${resources.apps.chat_app.service_principal_client_id}
           level: CAN_MANAGE
+    eval_runs:
+      # Scored runs of the evaluation set (evaluation/run_eval.py), one per deploy from main.
+      name: /Users/${workspace.current_user.userName}/larkmoor-eval-${var.schema}
+      permissions:
+        - group_name: ${var.reviewers_group}
+          level: CAN_READ
 
   apps:
     mcp_app:

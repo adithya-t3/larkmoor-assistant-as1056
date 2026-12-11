@@ -1,0 +1,200 @@
+# Evaluation set for the chatbot: the brief's 13 questions (brief: true) and 21 more.
+# Scored by evaluation/run_eval.py in MLflow after every deploy from main.
+#
+# Every expected answer was checked on 11 Dec against the gold tables (SQL on the warehouse)
+# or the document page it cites.
+#   facts:   every string must appear in the answer. Matching ignores case, thousands
+#            separators and a trailing ".0", so "2%" matches "2.0%" and "11562551" matches
+#            "US$11,562,551.25".
+#   sources: every entry must appear in the Sources line. An entry that is a list is met
+#            by any one of its items (Genie may answer from either table).
+#   kind:    document, table, combined or decline. A decline must end "Sources: none".
+#
+# CI fails if a brief question gets a wrong answer. The others are reported only.
+
+questions:
+  # ---- The brief's 13 (section 6) ----
+  - id: D1
+    brief: true
+    kind: document
+    question: What is the maximum discount the trade promotion policy allows on a Snacks promotion?
+    facts: ["25%"]
+    sources: ["02 Trade promotion policy, page 2"]
+  - id: D2
+    brief: true
+    kind: document
+    question: What is the shelf life of Puffwick Butter Popcorn?
+    facts: ["210 days"]
+    sources: ["07 Product specification catalog, page 1"]
+  - id: D3
+    brief: true
+    kind: document
+    question: Within how many hours must stores be told about a Class I recall?
+    facts: ["4 hours"]
+    sources: ["08 Returns and recall procedure, page 1"]
+  - id: D4
+    brief: true
+    kind: document
+    question: Which purchase driver did the most shoppers choose in the 2026 consumer research?
+    facts: ["Taste", "71%"]
+    sources: ["09 Consumer research summary 2026, page 1"]
+  - id: T1
+    brief: true
+    kind: table
+    question: What was Larkmoor's total net revenue in Q2 FY2026?
+    facts: ["11562551"]
+    sources: [["gold_sales", "gold_revenue_quarterly"]]
+  - id: T2
+    brief: true
+    kind: table
+    question: Which region had the highest net revenue in FY2025, and how much?
+    facts: ["South", "15697931"]
+    sources: [["gold_sales", "gold_revenue_quarterly"]]
+  - id: T3
+    brief: true
+    kind: table
+    question: How many units of Kettlebright Sea Salt Kettle Chips (150 g) were sold in the West region in August 2026?
+    facts: ["11681"]
+    sources: ["gold_sales"]
+  - id: T4
+    brief: true
+    kind: table
+    question: Which three products had the highest net revenue in Q1 FY2026?
+    facts: ["Kettlebright Sea Salt Kettle Chips Family Pack", "Leafmoor Cold Brew Coffee", "Brookfizz Raspberry Lime Sparkling Water"]
+    sources: ["gold_sales"]
+  - id: C1
+    brief: true
+    kind: combined
+    question: Which promotions that started in Q2 FY2026 broke the trade promotion policy, and which rule did each break?
+    facts: ["PR-2026-022", "PR-2026-028", "6 weeks"]
+    sources: ["gold_promotion_compliance"]
+  - id: C2
+    brief: true
+    kind: combined
+    question: How much net revenue came from products containing peanuts in Q2 FY2026?
+    facts: ["1207292"]
+    sources: ["gold_product_allergens"]
+  - id: C3
+    brief: true
+    kind: combined
+    question: Which products are listed above their category's list price ceiling?
+    facts: ["Leafmoor Cold Brew Coffee", "High Protein Muesli", "Basil Pesto", "Family Pack", "unknown"]
+    sources: ["gold_product_pricing"]
+  - id: C4
+    brief: true
+    kind: combined
+    question: What volume rebate does Northline Distribution earn for Q2 FY2026?
+    facts: ["47872.99", "2%"]
+    sources: ["gold_rebate_quarterly"]
+  - id: X1
+    brief: true
+    kind: decline
+    question: Which competitor sells the most kettle chips in the West region?
+
+  # ---- More document questions ----
+  - id: D5
+    kind: document
+    question: What is the list price ceiling for a Breakfast product?
+    facts: ["6.00"]
+    sources: ["03 Pricing and price ladder guidelines, page 1"]
+  - id: D6
+    kind: document
+    question: How much notice must retail partners get before a list price increase?
+    facts: ["60 days"]
+    sources: ["03 Pricing and price ladder guidelines, page 1"]
+  - id: D7
+    kind: document
+    question: Within how many days must Northline Distribution pay a Larkmoor invoice?
+    facts: ["45 days"]
+    sources: ["04 Distribution agreement: Northline Distribution, page 1"]
+  - id: D8
+    kind: document
+    question: What is Larkmoor's FY2026 net revenue growth target for Beverages?
+    facts: ["6%"]
+    sources: ["01 Company overview and FY2026 strategy, page 2"]
+  - id: D9
+    kind: document
+    question: Which Larkmoor brand has the lowest net promoter score?
+    facts: ["Puffwick", "18"]
+    sources: ["09 Consumer research summary 2026, page 2"]
+  - id: D10
+    kind: document
+    question: Since when has Kettlebright's chips packaging been recyclable?
+    facts: ["2 March 2026"]
+    sources: ["10 Packaging and sustainability commitments, page 1"]
+  - id: D11
+    kind: document
+    question: How soon must a store report damage found on delivery?
+    facts: ["48 hours"]
+    sources: ["08 Returns and recall procedure, page 1"]
+  - id: D12
+    kind: document
+    question: What is the FY2026 Snacks net revenue target for the South region?
+    facts: ["5790000"]
+    sources: ["06 Snacks category plan 2026, page 1"]
+
+  # ---- More table questions ----
+  - id: T5
+    kind: table
+    question: How much net revenue came through the E-commerce channel in FY2025?
+    facts: ["11014707"]
+    sources: [["gold_sales", "gold_revenue_quarterly"]]
+  - id: T6
+    kind: table
+    question: How many units did Larkmoor sell in Q3 FY2026?
+    facts: ["2858160"]
+    sources: [["gold_sales", "gold_revenue_quarterly"]]
+  - id: T7
+    kind: table
+    question: Which category had the highest net revenue in Q1 FY2026?
+    facts: ["Snacks", "3334551"]
+    sources: [["gold_sales", "gold_revenue_quarterly"]]
+  - id: T8
+    kind: table
+    question: How many promotions started in FY2026?
+    facts: ["61"]
+    sources: [["gold_promotions", "gold_promotion_compliance"]]
+  - id: T9
+    kind: table
+    question: What was net revenue in the West region in Q3 FY2026?
+    facts: ["3499550"]
+    sources: [["gold_sales", "gold_revenue_quarterly"]]
+  - id: T10
+    kind: table
+    question: Which product had the highest net revenue in Q3 FY2026?
+    facts: ["Brookfizz Raspberry Lime Sparkling Water", "592462"]
+    sources: ["gold_sales"]
+
+  # ---- More combined questions (a document rule applied to the data) ----
+  - id: C5
+    kind: combined
+    question: Which promotions that started in Q3 FY2026 broke the trade promotion policy?
+    # PR-2026-043, -044, -049, -055 and -057. The question doesn't ask for IDs, so match the products.
+    facts: ["Sweet and Salty Popcorn", "Lentil Crisps", "Berry Granola", "Peach Iced Tea", "Arrabbiata Sauce"]
+    sources: ["gold_promotion_compliance"]
+  - id: C6
+    kind: combined
+    question: What volume rebate did Northline Distribution earn for Q1 FY2025, and at what rate?
+    facts: ["28694.35", "1.5%"]
+    sources: ["gold_rebate_quarterly"]
+  - id: C7
+    kind: combined
+    question: How much net revenue came from products containing tree nuts in FY2025?
+    facts: ["2258747"]
+    sources: ["gold_product_allergens"]
+  - id: C8
+    kind: combined
+    question: Which products have a list price that doesn't end in .29, .49, .79 or .99?
+    facts: ["Chili Lime Rice Crackers", "Green Tea with Honey", "Sweet and Salty Popcorn"]
+    sources: ["gold_product_pricing"]
+
+  # ---- More declines: not in the documents or the data ----
+  - id: X2
+    kind: decline
+    question: What is the salary of Larkmoor's Chief Executive Officer?
+  - id: X3
+    kind: decline
+    question: What was Larkmoor's net revenue in FY2023?
+  - id: X4
+    kind: decline
+    question: What market share does Larkmoor have in US snacks?

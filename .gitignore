@@ -9,3 +9,6 @@ report.xml
 
 # Policy-rule reference tables are committed on purpose (ADR 0001).
 !src/pipeline/reference/*.csv
+
+# Local MLflow runs (evaluation/run_eval.py with a local tracking store)
+mlruns/
