@@ -89,6 +89,21 @@ def test_tables_found_in_genie_sql(sql, tables):
     assert tools.tables_in_sql(sql) == tables
 
 
+def test_mcp_tools_run_concurrently(monkeypatch):
+    """A slow Genie call mustn't hold up other requests (11 Dec: 13 at once timed out)."""
+    import asyncio, time
+    sys.path.insert(0, str(ROOT / "src" / "apps" / "mcp_server"))
+    app = importlib.import_module("server.app")
+    monkeypatch.setattr(app, "client", lambda: None)
+    monkeypatch.setattr(app.tools, "ask_genie", lambda c, q: time.sleep(0.5) or {"q": q})
+
+    async def five():
+        start = time.perf_counter()
+        await asyncio.gather(*(app.ask_genie(f"q{i}") for i in range(5)))
+        return time.perf_counter() - start
+    assert asyncio.run(five()) < 1.5  # one after another would take 2.5 s
+
+
 def test_search_returns_eight_results_by_default_and_asks_for_key_words():
     import inspect
     assert inspect.signature(tools.search_documents).parameters["num_results"].default == 8

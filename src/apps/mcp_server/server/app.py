@@ -6,6 +6,7 @@ stateless, so any app replica can serve any request), also served at /api/mcp: t
 Apps gateway accepts another app's service principal token only on /api/ routes and sends it to
 the browser login (HTTP 302) elsewhere. The chatbot uses /api/mcp; Claude Code can use either.
 """
+import anyio
 from databricks.sdk import WorkspaceClient
 from mcp.server.fastmcp import FastMCP
 from mcp.server.transport_security import TransportSecuritySettings
@@ -35,8 +36,11 @@ def client() -> WorkspaceClient:
     return _client
 
 
+# The tools are async and run their blocking SDK calls on worker threads. The MCP SDK calls a
+# plain def tool directly on the event loop, so one Genie call (15-30 s) held up every other
+# request: 13 questions at once (11 Dec) made the chatbot's tool calls time out after 120 s.
 @mcp.tool()
-def search_documents(query: str, num_results: int = 8) -> dict:
+async def search_documents(query: str, num_results: int = 8) -> dict:
     """Search Larkmoor Foods' ten company documents: strategy, trade promotion policy, pricing
     guidelines, the Northline distribution agreement, the Q3 FY2026 business review, the Snacks
     category plan, product specifications, returns and recall procedure, consumer research, and
@@ -48,11 +52,11 @@ def search_documents(query: str, num_results: int = 8) -> dict:
     Each result has `source` (document title and page) to cite, the section, and the text.
     num_results: 1 to 10, default 8.
     """
-    return tools.search_documents(client(), query, num_results)
+    return await anyio.to_thread.run_sync(tools.search_documents, client(), query, num_results)
 
 
 @mcp.tool()
-def ask_genie(question: str) -> dict:
+async def ask_genie(question: str) -> dict:
     """Ask a question about Larkmoor's sales data, in plain English. A Genie Agent writes and runs
     SQL over the gold tables: weekly sales by store and product (net revenue, units, discounts),
     promotions and their policy checks (breaches), list prices against ceilings, volume rebates,
@@ -61,7 +65,7 @@ def ask_genie(question: str) -> dict:
     Ask one specific question at a time and name the period. Returns the SQL Genie ran, the
     result rows (up to 50), and `sources`: the tables to cite.
     """
-    return tools.ask_genie(client(), question)
+    return await anyio.to_thread.run_sync(tools.ask_genie, client(), question)
 
 
 @mcp.custom_route("/health", methods=["GET"])
