@@ -1,0 +1,91 @@
+{
+  "charts": {
+    "rev": {
+      "groups": [
+        "barChart"
+      ],
+      "kind": "measured",
+      "labels": {
+        "rev.cat.1": "Q1 FY25",
+        "rev.cat.2": "Q2 FY25",
+        "rev.cat.3": "Q3 FY25",
+        "rev.cat.4": "Q4 FY25",
+        "rev.cat.5": "Q1 FY26",
+        "rev.cat.6": "Q2 FY26",
+        "rev.cat.7": "Q3 FY26",
+        "rev.head": "Net revenue by quarter, $M",
+        "rev.note.1.text": "Peak quarter",
+        "rev.value.1": "9.1",
+        "rev.value.2": "10.6",
+        "rev.value.3": "11.1",
+        "rev.value.4": "10.1",
+        "rev.value.5": "10.0",
+        "rev.value.6": "11.6",
+        "rev.value.7": "11.8"
+      },
+      "series": [
+        {
+          "cat": [
+            "Q1 FY25",
+            "Q2 FY25",
+            "Q3 FY25",
+            "Q4 FY25",
+            "Q1 FY26",
+            "Q2 FY26",
+            "Q3 FY26"
+          ],
+          "name": "value",
+          "val": [
+            9.05,
+            10.59,
+            11.12,
+            10.1,
+            10.03,
+            11.56,
+            11.79
+          ]
+        }
+      ]
+    }
+  },
+  "date": "2026-12-11T00:00:00Z",
+  "numbers": {
+    "eval.stat0": {
+      "kind": "measured",
+      "value": "13 of 13"
+    },
+    "eval.stat1": {
+      "kind": "measured",
+      "value": "32 of 34"
+    },
+    "eval.stat2": {
+      "kind": "measured",
+      "value": "100%"
+    },
+    "stat.1": {
+      "kind": "measured",
+      "value": "2"
+    },
+    "stat.2": {
+      "kind": "measured",
+      "value": "25%"
+    },
+    "stat.3": {
+      "kind": "measured",
+      "value": "42 days"
+    },
+    "stat.4": {
+      "kind": "measured",
+      "value": "134"
+    },
+    "stat.5": {
+      "kind": "measured",
+      "value": "10"
+    }
+  },
+  "pptx": "kickoff-deck.pptx",
+  "sha256": "865087a50bda8f7b85b3ae86c8799fa1db8f40f75b9d0611cabcfc576ab188c9",
+  "slides": 12,
+  "theme": "sigmoid",
+  "title": "Larkmoor Sales Assistant Kickoff"
+}

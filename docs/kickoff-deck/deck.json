@@ -1,0 +1,17 @@
+{
+  "type": "deck",
+  "canvas": "wide",
+  "theme": "/Users/tandleadithya/.claude/skills/deck/themes/sigmoid.json",
+  "client": null,
+  "spelling": "US",
+  "overrides": {},
+  "budgets": {},
+  "series": [],
+  "deliverable": "kickoff-deck.pptx",
+  "build": [
+    "{python}",
+    "/Users/tandleadithya/Documents/claude/larkmoor-assistant-as1056/docs/kickoff-deck/build.py",
+    "--out",
+    "{out}"
+  ]
+}
