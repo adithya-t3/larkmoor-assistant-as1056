@@ -320,3 +320,23 @@ def test_answer_rules_keep_the_six_week_caveat():
     rules = (CHAT_DIR / "agent_server" / "answer_rules.md").read_text()
     assert '"Trade promotion policy, page 2"' not in rules  # old example without the document number
     assert "Every answer about promotion breaches must say this" in rules
+
+
+def test_genie_answers_say_what_period_the_data_covers(monkeypatch):
+    """11 Dec: Genie answered FY2023 revenue with US$0.00 (COALESCE of no rows)."""
+    monkeypatch.setattr(tools, "GENIE_SPACE_ID", "space")
+    assert "6 January 2025 to 28 September 2026" in tools.DATA_COVERS
+    out = tools.ask_genie(fake_genie("SELECT 0 FROM gold_sales", [["0.00"]]), "FY2023 revenue?")
+    assert out["data_covers"] == tools.DATA_COVERS
+    space = (ROOT / "src" / "genie" / "build_space.py").read_text()
+    assert "never COALESCE an empty result to 0" in space
+    rules = (CHAT_DIR / "agent_server" / "answer_rules.md").read_text()
+    assert "means there is no data, not zero sales" in rules
+
+
+def test_survey_questions_go_to_the_documents():
+    """11 Dec: the net promoter score question went to Genie only, and was declined."""
+    app_py = (ROOT / "src" / "apps" / "mcp_server" / "server" / "app.py").read_text()
+    assert "net promoter scores" in app_py and "those are in the documents (search_documents)" in app_py
+    rules = (CHAT_DIR / "agent_server" / "answer_rules.md").read_text()
+    assert "try the other tool" in rules

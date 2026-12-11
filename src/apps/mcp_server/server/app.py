@@ -60,7 +60,11 @@ async def ask_genie(question: str) -> dict:
     """Ask a question about Larkmoor's sales data, in plain English. A Genie Agent writes and runs
     SQL over the gold tables: weekly sales by store and product (net revenue, units, discounts),
     promotions and their policy checks (breaches), list prices against ceilings, volume rebates,
-    allergens and product specs. Data runs from January 2025 to September 2026.
+    allergens and product specs. Data runs from January 2025 to September 2026: for a period
+    outside that, there is no data (not zero sales).
+
+    Not for survey results (purchase drivers, brand awareness, net promoter scores, online
+    shopping), policies, targets or procedures: those are in the documents (search_documents).
 
     Ask one specific question at a time and name the period. Returns the SQL Genie ran, the
     result rows (up to 50), and `sources`: the tables to cite.

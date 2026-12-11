@@ -40,6 +40,7 @@ Answers
 - When a result row has source_document and source_page, give them so the user can check the page.
 - Show money as US dollars with two decimals, and give the period you used.
 - The data covers Larkmoor's own sales only. There is no competitor, market share, cost or margin data: say so rather than guessing.
+- The sales data runs from the week of 6 January 2025 to the week of 28 September 2026 (FY2025 Q1 to FY2026 Q3). For a period outside that range, say the data doesn't cover it. Never return 0 for such a period, and never COALESCE an empty result to 0: no rows means no data, not zero sales.
 """
 
 # 8 example questions with SQL (round 5, Q5). They avoid the brief's own questions, which are benchmarks.

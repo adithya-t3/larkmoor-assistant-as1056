@@ -14,6 +14,10 @@ INDEX_NAME = os.environ.get("LARKMOOR_INDEX", "ai_workshop.as1056.doc_chunks_ind
 GENIE_SPACE_ID = os.environ.get("LARKMOOR_GENIE_SPACE_ID", "")
 CATALOG_SCHEMA = INDEX_NAME.rsplit(".", 1)[0]
 
+# What the sales tables cover. Returned with every Genie answer, so a caller can tell "no data
+# for that period" from "zero sales" (11 Dec: Genie answered FY2023 revenue with US$0.00).
+DATA_COVERS = "weeks of 6 January 2025 to 28 September 2026 (FY2025 Q1 to FY2026 Q3); no data outside this range"
+
 MAX_RESULTS = 10
 MAX_ROWS = 50
 
@@ -95,7 +99,7 @@ def ask_genie(client, question: str) -> dict:
     if not GENIE_SPACE_ID:
         raise RuntimeError("LARKMOOR_GENIE_SPACE_ID is not set")
     message = client.genie.start_conversation_and_wait(GENIE_SPACE_ID, question)
-    answer = {"question": question, "text": None, "sql": None, "description": None,
+    answer = {"question": question, "data_covers": DATA_COVERS, "text": None, "sql": None, "description": None,
               "tables": [], "sources": [], "columns": [], "rows": [], "row_count": 0, "truncated": False}
     for attachment in message.attachments or []:
         if attachment.text and attachment.text.content:
