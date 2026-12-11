@@ -26,6 +26,7 @@ and is deployed only by the GitLab pipeline.
 | `src/dashboard/` | The dashboard: `build_dashboard.py` (two datasets, five filters, 15 widgets) writes `larkmoor.lvdash.json`. It shows net revenue by quarter, region and category, and promotion activity with the policy breaches |
 | `src/genie/` | The Genie Agent definition: `build_space.py` (tables, instructions, 8 example SQLs, 8 benchmarks) writes `larkmoor.geniespace.json` |
 | `evaluation/` | The evaluation set: `questions.yml` (the brief's 13 questions and 21 more, with checked answers), `scoring.py` (facts and sources checks) and `run_eval.py`, which CI runs after each deploy. It scores the deployed chatbot in MLflow (experiment `larkmoor-eval-as1056`, readable by reviewers) and fails if a brief question is wrong |
+| `docs/` | `prd.md` (product requirements), `sad.md` (solution architecture), `project-plan.md` (plan and log of changes), `adr/` (architecture decisions), `findings-documents-and-data.md` (every document figure checked against the data) |
 | `tests/` | Unit tests run in CI (no workspace needed) |
 | `.gitlab-ci.yml` | CI: tests on every push; validate, deploy and evaluate on `main` |
 
