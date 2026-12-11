@@ -535,7 +535,10 @@
                 "x": {
                   "fieldName": "quarter",
                   "scale": {
-                    "type": "ordinal"
+                    "type": "categorical",
+                    "sort": {
+                      "by": "natural-order"
+                    }
                   },
                   "displayName": "Quarter"
                 },
@@ -600,7 +603,10 @@
                 "x": {
                   "fieldName": "quarter",
                   "scale": {
-                    "type": "ordinal"
+                    "type": "categorical",
+                    "sort": {
+                      "by": "natural-order"
+                    }
                   },
                   "displayName": "Quarter"
                 },
@@ -665,7 +671,10 @@
                 "x": {
                   "fieldName": "quarter",
                   "scale": {
-                    "type": "ordinal"
+                    "type": "categorical",
+                    "sort": {
+                      "by": "natural-order"
+                    }
                   },
                   "displayName": "Quarter"
                 },
@@ -730,7 +739,10 @@
                 "x": {
                   "fieldName": "quarter",
                   "scale": {
-                    "type": "ordinal"
+                    "type": "categorical",
+                    "sort": {
+                      "by": "natural-order"
+                    }
                   },
                   "displayName": "Quarter"
                 },

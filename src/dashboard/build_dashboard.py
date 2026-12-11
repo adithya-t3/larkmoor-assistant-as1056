@@ -124,7 +124,10 @@ def bar(name, dataset, x, y, color, title, position, x_title, y_title, color_tit
     return widget(name, dataset, [field(x), y, field(color)], {
         "version": 3, "widgetType": "bar",
         "encodings": {
-            "x": {"fieldName": x, "scale": {"type": "ordinal"}, "displayName": x_title},
+            # Text labels need a categorical axis; "ordinal" stacked every quarter into one bar
+            # (11 Dec). Natural order keeps "FY2025 Q1" ... "FY2026 Q3" in time order.
+            "x": {"fieldName": x, "scale": {"type": "categorical", "sort": {"by": "natural-order"}},
+                  "displayName": x_title},
             "y": {"fieldName": y["name"], "scale": {"type": "quantitative"}, "displayName": y_title},
             "color": {"fieldName": color, "scale": {"type": "categorical"}, "displayName": color_title},
         },

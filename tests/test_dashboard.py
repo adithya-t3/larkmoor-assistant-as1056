@@ -46,6 +46,12 @@ def test_brief_net_revenue_by_quarter_region_and_category():
     assert bar("revenue_by_quarter_category") == ("quarter", "sum(net_revenue_usd)", "category")
 
 
+def test_quarter_axes_are_categorical_in_time_order():
+    for name, widget in WIDGETS.items():
+        if widget.get("spec", {}).get("widgetType") == "bar":
+            assert widget["spec"]["encodings"]["x"]["scale"] == {"type": "categorical", "sort": {"by": "natural-order"}}, name
+
+
 def test_brief_promotion_activity_and_filters():
     promo_widgets = [w for w in WIDGETS.values() if any(q["query"]["datasetName"] == "promotions" for q in w.get("queries", []))]
     assert len(promo_widgets) >= 3
