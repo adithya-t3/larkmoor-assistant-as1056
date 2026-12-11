@@ -4,9 +4,9 @@ A chat assistant, MCP server and dashboard that answer Larkmoor Foods' commercia
 questions from its company documents and sales data. Everything runs on Databricks
 and is deployed only by the GitLab pipeline.
 
-> Status (9 Dec): the data pipeline, reference tables, document search index, Genie Agent, MCP
+> Status (11 Dec): the data pipeline, reference tables, document search index, Genie Agent, MCP
 > server app and chatbot app are deployed by CI, and the chatbot passes CI's document, table and
-> decline checks. The dashboard and the evaluation set are still to come.
+> decline checks. The AI/BI dashboard is added to the bundle. The evaluation set is still to come.
 
 ## What's in the repo
 
@@ -22,6 +22,8 @@ and is deployed only by the GitLab pipeline.
 | `src/apps/mcp_server/` | MCP server app: `search_documents` (AI Search over the documents) and `ask_genie` (the Genie Agents API), each result citing its source |
 | `src/apps/chat/` | Chatbot app, from Databricks' `agent-openai-agents-sdk` template: MLflow ResponsesAgent on the MLflow agent server, gpt-4.1-nano from the workshop's Azure AI Foundry through a Databricks external model endpoint (`resources/chat_model.yml`), tools from the MCP server. Its instructions are `agent_server/instructions.py` plus `agent_server/answer_rules.md` |
 | `scripts/smoke_test_apps.py` | Run by CI after each deploy: asks the chatbot a document, a table and a decline question |
+| `resources/dashboard.yml` | AI/BI dashboard, published with the deploy service principal's credentials and shared with reviewers (CAN RUN) |
+| `src/dashboard/` | The dashboard: `build_dashboard.py` (two datasets, five filters, 15 widgets) writes `larkmoor.lvdash.json`. It shows net revenue by quarter, region and category, and promotion activity with the policy breaches |
 | `src/genie/` | The Genie Agent definition: `build_space.py` (tables, instructions, 8 example SQLs, 8 benchmarks) writes `larkmoor.geniespace.json` |
 | `tests/` | Unit tests run in CI (no workspace needed) |
 | `.gitlab-ci.yml` | CI: tests on every push, validate + deploy on `main` |

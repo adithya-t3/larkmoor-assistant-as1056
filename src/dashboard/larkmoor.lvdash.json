@@ -1,0 +1,894 @@
+{
+  "datasets": [
+    {
+      "name": "revenue",
+      "displayName": "Net revenue by quarter",
+      "queryLines": [
+        "SELECT\n",
+        "  fiscal_year,\n",
+        "  concat('FY', fiscal_year, ' Q', fiscal_quarter) AS quarter,\n",
+        "  region,\n",
+        "  category,\n",
+        "  channel,\n",
+        "  units,\n",
+        "  net_revenue_usd,\n",
+        "  promo_net_revenue_usd,\n",
+        "  discount_usd\n",
+        "FROM gold_revenue_quarterly\n"
+      ]
+    },
+    {
+      "name": "promotions",
+      "displayName": "Promotions and policy checks",
+      "queryLines": [
+        "WITH checks AS (\n",
+        "  SELECT\n",
+        "    promo_id,\n",
+        "    COUNT_IF(result = 'Breach') AS breaches,\n",
+        "    concat_ws('; ', collect_list(CASE WHEN result = 'Breach' THEN detail END)) AS breach_detail\n",
+        "  FROM gold_promotion_compliance\n",
+        "  GROUP BY promo_id\n",
+        ")\n",
+        "SELECT\n",
+        "  p.start_fiscal_year AS fiscal_year,\n",
+        "  concat('FY', p.start_fiscal_year, ' Q', p.start_fiscal_quarter) AS quarter,\n",
+        "  p.region,\n",
+        "  p.category,\n",
+        "  p.promo_id,\n",
+        "  p.product_name,\n",
+        "  p.mechanic,\n",
+        "  p.discount_pct,\n",
+        "  p.duration_days,\n",
+        "  p.start_date,\n",
+        "  p.net_revenue_usd,\n",
+        "  p.discount_usd,\n",
+        "  CASE WHEN c.breaches > 0 THEN 'Breach' ELSE 'No breach found' END AS policy_check,\n",
+        "  c.breaches,\n",
+        "  c.breach_detail\n",
+        "FROM gold_promotions p\n",
+        "LEFT JOIN checks c USING (promo_id)\n"
+      ]
+    }
+  ],
+  "pages": [
+    {
+      "name": "overview",
+      "displayName": "Net revenue and promotions",
+      "pageType": "PAGE_TYPE_CANVAS",
+      "layout": [
+        {
+          "widget": {
+            "name": "intro",
+            "multilineTextboxSpec": {
+              "lines": [
+                "# Larkmoor Foods: net revenue and promotions\n",
+                "Net revenue is gross revenue minus promotional discount, in USD. The financial year is the calendar year (Q2 = April to June). Promotions count in the quarter they start. A breach is a promotion that broke the trade promotion policy (02 Trade promotion policy, page 2); the rule that promotions be requested 6 weeks ahead can't be checked, as the data has no request dates.\n"
+              ]
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 0,
+            "width": 6,
+            "height": 3
+          }
+        },
+        {
+          "widget": {
+            "name": "filter_fiscal_year",
+            "queries": [
+              {
+                "name": "revenue_fiscal_year",
+                "query": {
+                  "datasetName": "revenue",
+                  "fields": [
+                    {
+                      "name": "fiscal_year",
+                      "expression": "`fiscal_year`"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              },
+              {
+                "name": "promotions_fiscal_year",
+                "query": {
+                  "datasetName": "promotions",
+                  "fields": [
+                    {
+                      "name": "fiscal_year",
+                      "expression": "`fiscal_year`"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "version": 2,
+              "widgetType": "filter-multi-select",
+              "encodings": {
+                "fields": [
+                  {
+                    "fieldName": "fiscal_year",
+                    "displayName": "Financial year",
+                    "queryName": "revenue_fiscal_year"
+                  },
+                  {
+                    "fieldName": "fiscal_year",
+                    "displayName": "Financial year",
+                    "queryName": "promotions_fiscal_year"
+                  }
+                ]
+              },
+              "frame": {
+                "showTitle": true,
+                "title": "Financial year"
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 3,
+            "width": 1,
+            "height": 1
+          }
+        },
+        {
+          "widget": {
+            "name": "filter_region",
+            "queries": [
+              {
+                "name": "revenue_region",
+                "query": {
+                  "datasetName": "revenue",
+                  "fields": [
+                    {
+                      "name": "region",
+                      "expression": "`region`"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              },
+              {
+                "name": "promotions_region",
+                "query": {
+                  "datasetName": "promotions",
+                  "fields": [
+                    {
+                      "name": "region",
+                      "expression": "`region`"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "version": 2,
+              "widgetType": "filter-multi-select",
+              "encodings": {
+                "fields": [
+                  {
+                    "fieldName": "region",
+                    "displayName": "Region",
+                    "queryName": "revenue_region"
+                  },
+                  {
+                    "fieldName": "region",
+                    "displayName": "Region",
+                    "queryName": "promotions_region"
+                  }
+                ]
+              },
+              "frame": {
+                "showTitle": true,
+                "title": "Region"
+              }
+            }
+          },
+          "position": {
+            "x": 1,
+            "y": 3,
+            "width": 1,
+            "height": 1
+          }
+        },
+        {
+          "widget": {
+            "name": "filter_category",
+            "queries": [
+              {
+                "name": "revenue_category",
+                "query": {
+                  "datasetName": "revenue",
+                  "fields": [
+                    {
+                      "name": "category",
+                      "expression": "`category`"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              },
+              {
+                "name": "promotions_category",
+                "query": {
+                  "datasetName": "promotions",
+                  "fields": [
+                    {
+                      "name": "category",
+                      "expression": "`category`"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "version": 2,
+              "widgetType": "filter-multi-select",
+              "encodings": {
+                "fields": [
+                  {
+                    "fieldName": "category",
+                    "displayName": "Category",
+                    "queryName": "revenue_category"
+                  },
+                  {
+                    "fieldName": "category",
+                    "displayName": "Category",
+                    "queryName": "promotions_category"
+                  }
+                ]
+              },
+              "frame": {
+                "showTitle": true,
+                "title": "Category"
+              }
+            }
+          },
+          "position": {
+            "x": 2,
+            "y": 3,
+            "width": 2,
+            "height": 1
+          }
+        },
+        {
+          "widget": {
+            "name": "filter_channel",
+            "queries": [
+              {
+                "name": "revenue_channel",
+                "query": {
+                  "datasetName": "revenue",
+                  "fields": [
+                    {
+                      "name": "channel",
+                      "expression": "`channel`"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "version": 2,
+              "widgetType": "filter-multi-select",
+              "encodings": {
+                "fields": [
+                  {
+                    "fieldName": "channel",
+                    "displayName": "Channel",
+                    "queryName": "revenue_channel"
+                  }
+                ]
+              },
+              "frame": {
+                "showTitle": true,
+                "title": "Channel"
+              }
+            }
+          },
+          "position": {
+            "x": 4,
+            "y": 3,
+            "width": 1,
+            "height": 1
+          }
+        },
+        {
+          "widget": {
+            "name": "filter_policy_check",
+            "queries": [
+              {
+                "name": "promotions_policy_check",
+                "query": {
+                  "datasetName": "promotions",
+                  "fields": [
+                    {
+                      "name": "policy_check",
+                      "expression": "`policy_check`"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "version": 2,
+              "widgetType": "filter-multi-select",
+              "encodings": {
+                "fields": [
+                  {
+                    "fieldName": "policy_check",
+                    "displayName": "Policy check",
+                    "queryName": "promotions_policy_check"
+                  }
+                ]
+              },
+              "frame": {
+                "showTitle": true,
+                "title": "Policy check"
+              }
+            }
+          },
+          "position": {
+            "x": 5,
+            "y": 3,
+            "width": 1,
+            "height": 1
+          }
+        },
+        {
+          "widget": {
+            "name": "kpi_net_revenue",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "revenue",
+                  "fields": [
+                    {
+                      "name": "sum(net_revenue_usd)",
+                      "expression": "SUM(`net_revenue_usd`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "version": 2,
+              "widgetType": "counter",
+              "encodings": {
+                "value": {
+                  "fieldName": "sum(net_revenue_usd)",
+                  "displayName": "Net revenue (USD)"
+                }
+              },
+              "frame": {
+                "showTitle": true,
+                "title": "Net revenue (USD)"
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 4,
+            "width": 2,
+            "height": 3
+          }
+        },
+        {
+          "widget": {
+            "name": "kpi_promo_net_revenue",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "revenue",
+                  "fields": [
+                    {
+                      "name": "sum(promo_net_revenue_usd)",
+                      "expression": "SUM(`promo_net_revenue_usd`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "version": 2,
+              "widgetType": "counter",
+              "encodings": {
+                "value": {
+                  "fieldName": "sum(promo_net_revenue_usd)",
+                  "displayName": "Net revenue on promotion (USD)"
+                }
+              },
+              "frame": {
+                "showTitle": true,
+                "title": "Net revenue on promotion (USD)"
+              }
+            }
+          },
+          "position": {
+            "x": 2,
+            "y": 4,
+            "width": 2,
+            "height": 3
+          }
+        },
+        {
+          "widget": {
+            "name": "kpi_promotions",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "promotions",
+                  "fields": [
+                    {
+                      "name": "count(promo_id)",
+                      "expression": "COUNT(`promo_id`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "version": 2,
+              "widgetType": "counter",
+              "encodings": {
+                "value": {
+                  "fieldName": "count(promo_id)",
+                  "displayName": "Promotions started"
+                }
+              },
+              "frame": {
+                "showTitle": true,
+                "title": "Promotions started"
+              }
+            }
+          },
+          "position": {
+            "x": 4,
+            "y": 4,
+            "width": 1,
+            "height": 3
+          }
+        },
+        {
+          "widget": {
+            "name": "kpi_breaches",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "promotions",
+                  "fields": [
+                    {
+                      "name": "sum(breaches)",
+                      "expression": "SUM(`breaches`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "version": 2,
+              "widgetType": "counter",
+              "encodings": {
+                "value": {
+                  "fieldName": "sum(breaches)",
+                  "displayName": "Policy breaches"
+                }
+              },
+              "frame": {
+                "showTitle": true,
+                "title": "Policy breaches"
+              }
+            }
+          },
+          "position": {
+            "x": 5,
+            "y": 4,
+            "width": 1,
+            "height": 3
+          }
+        },
+        {
+          "widget": {
+            "name": "revenue_by_quarter_category",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "revenue",
+                  "fields": [
+                    {
+                      "name": "quarter",
+                      "expression": "`quarter`"
+                    },
+                    {
+                      "name": "sum(net_revenue_usd)",
+                      "expression": "SUM(`net_revenue_usd`)"
+                    },
+                    {
+                      "name": "category",
+                      "expression": "`category`"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "version": 3,
+              "widgetType": "bar",
+              "encodings": {
+                "x": {
+                  "fieldName": "quarter",
+                  "scale": {
+                    "type": "ordinal"
+                  },
+                  "displayName": "Quarter"
+                },
+                "y": {
+                  "fieldName": "sum(net_revenue_usd)",
+                  "scale": {
+                    "type": "quantitative"
+                  },
+                  "displayName": "Net revenue (USD)"
+                },
+                "color": {
+                  "fieldName": "category",
+                  "scale": {
+                    "type": "categorical"
+                  },
+                  "displayName": "Category"
+                }
+              },
+              "frame": {
+                "showTitle": true,
+                "title": "Net revenue by quarter and category"
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 7,
+            "width": 3,
+            "height": 7
+          }
+        },
+        {
+          "widget": {
+            "name": "revenue_by_quarter_region",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "revenue",
+                  "fields": [
+                    {
+                      "name": "quarter",
+                      "expression": "`quarter`"
+                    },
+                    {
+                      "name": "sum(net_revenue_usd)",
+                      "expression": "SUM(`net_revenue_usd`)"
+                    },
+                    {
+                      "name": "region",
+                      "expression": "`region`"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "version": 3,
+              "widgetType": "bar",
+              "encodings": {
+                "x": {
+                  "fieldName": "quarter",
+                  "scale": {
+                    "type": "ordinal"
+                  },
+                  "displayName": "Quarter"
+                },
+                "y": {
+                  "fieldName": "sum(net_revenue_usd)",
+                  "scale": {
+                    "type": "quantitative"
+                  },
+                  "displayName": "Net revenue (USD)"
+                },
+                "color": {
+                  "fieldName": "region",
+                  "scale": {
+                    "type": "categorical"
+                  },
+                  "displayName": "Region"
+                }
+              },
+              "frame": {
+                "showTitle": true,
+                "title": "Net revenue by quarter and region"
+              }
+            }
+          },
+          "position": {
+            "x": 3,
+            "y": 7,
+            "width": 3,
+            "height": 7
+          }
+        },
+        {
+          "widget": {
+            "name": "promotions_by_quarter",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "promotions",
+                  "fields": [
+                    {
+                      "name": "quarter",
+                      "expression": "`quarter`"
+                    },
+                    {
+                      "name": "count(promo_id)",
+                      "expression": "COUNT(`promo_id`)"
+                    },
+                    {
+                      "name": "mechanic",
+                      "expression": "`mechanic`"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "version": 3,
+              "widgetType": "bar",
+              "encodings": {
+                "x": {
+                  "fieldName": "quarter",
+                  "scale": {
+                    "type": "ordinal"
+                  },
+                  "displayName": "Quarter"
+                },
+                "y": {
+                  "fieldName": "count(promo_id)",
+                  "scale": {
+                    "type": "quantitative"
+                  },
+                  "displayName": "Promotions"
+                },
+                "color": {
+                  "fieldName": "mechanic",
+                  "scale": {
+                    "type": "categorical"
+                  },
+                  "displayName": "Mechanic"
+                }
+              },
+              "frame": {
+                "showTitle": true,
+                "title": "Promotions started by quarter"
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 14,
+            "width": 3,
+            "height": 7
+          }
+        },
+        {
+          "widget": {
+            "name": "promo_revenue_by_quarter",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "promotions",
+                  "fields": [
+                    {
+                      "name": "quarter",
+                      "expression": "`quarter`"
+                    },
+                    {
+                      "name": "sum(net_revenue_usd)",
+                      "expression": "SUM(`net_revenue_usd`)"
+                    },
+                    {
+                      "name": "policy_check",
+                      "expression": "`policy_check`"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "version": 3,
+              "widgetType": "bar",
+              "encodings": {
+                "x": {
+                  "fieldName": "quarter",
+                  "scale": {
+                    "type": "ordinal"
+                  },
+                  "displayName": "Quarter"
+                },
+                "y": {
+                  "fieldName": "sum(net_revenue_usd)",
+                  "scale": {
+                    "type": "quantitative"
+                  },
+                  "displayName": "Net revenue (USD)"
+                },
+                "color": {
+                  "fieldName": "policy_check",
+                  "scale": {
+                    "type": "categorical"
+                  },
+                  "displayName": "Policy check"
+                }
+              },
+              "frame": {
+                "showTitle": true,
+                "title": "Net revenue under promotions, by policy check",
+                "showDescription": true,
+                "description": "Breach: the promotion broke the trade promotion policy (02 Trade promotion policy, page 2)."
+              }
+            }
+          },
+          "position": {
+            "x": 3,
+            "y": 14,
+            "width": 3,
+            "height": 7
+          }
+        },
+        {
+          "widget": {
+            "name": "promotions_table",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "promotions",
+                  "fields": [
+                    {
+                      "name": "promo_id",
+                      "expression": "`promo_id`"
+                    },
+                    {
+                      "name": "quarter",
+                      "expression": "`quarter`"
+                    },
+                    {
+                      "name": "product_name",
+                      "expression": "`product_name`"
+                    },
+                    {
+                      "name": "category",
+                      "expression": "`category`"
+                    },
+                    {
+                      "name": "region",
+                      "expression": "`region`"
+                    },
+                    {
+                      "name": "mechanic",
+                      "expression": "`mechanic`"
+                    },
+                    {
+                      "name": "discount_pct",
+                      "expression": "`discount_pct`"
+                    },
+                    {
+                      "name": "duration_days",
+                      "expression": "`duration_days`"
+                    },
+                    {
+                      "name": "policy_check",
+                      "expression": "`policy_check`"
+                    },
+                    {
+                      "name": "breach_detail",
+                      "expression": "`breach_detail`"
+                    },
+                    {
+                      "name": "net_revenue_usd",
+                      "expression": "`net_revenue_usd`"
+                    }
+                  ],
+                  "disaggregated": true
+                }
+              }
+            ],
+            "spec": {
+              "version": 2,
+              "widgetType": "table",
+              "encodings": {
+                "columns": [
+                  {
+                    "fieldName": "promo_id",
+                    "displayName": "Promotion"
+                  },
+                  {
+                    "fieldName": "quarter",
+                    "displayName": "Start quarter"
+                  },
+                  {
+                    "fieldName": "product_name",
+                    "displayName": "Product"
+                  },
+                  {
+                    "fieldName": "category",
+                    "displayName": "Category"
+                  },
+                  {
+                    "fieldName": "region",
+                    "displayName": "Region"
+                  },
+                  {
+                    "fieldName": "mechanic",
+                    "displayName": "Mechanic"
+                  },
+                  {
+                    "fieldName": "discount_pct",
+                    "displayName": "Discount %"
+                  },
+                  {
+                    "fieldName": "duration_days",
+                    "displayName": "Days"
+                  },
+                  {
+                    "fieldName": "policy_check",
+                    "displayName": "Policy check"
+                  },
+                  {
+                    "fieldName": "breach_detail",
+                    "displayName": "Rule broken"
+                  },
+                  {
+                    "fieldName": "net_revenue_usd",
+                    "displayName": "Net revenue (USD)"
+                  }
+                ]
+              },
+              "frame": {
+                "showTitle": true,
+                "title": "Promotions and policy checks",
+                "showDescription": true,
+                "description": "Filter Policy check to Breach to list the promotions that broke the policy."
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 21,
+            "width": 6,
+            "height": 9
+          }
+        }
+      ]
+    }
+  ]
+}

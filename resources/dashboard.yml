@@ -1,0 +1,18 @@
+# AI/BI dashboard: net revenue by quarter, region and category, promotion activity and policy
+# breaches, with five filters. Built from the gold tables by the pipeline.
+# The layout is src/dashboard/larkmoor.lvdash.json, built by src/dashboard/build_dashboard.py.
+resources:
+  dashboards:
+    larkmoor_dashboard:
+      display_name: Larkmoor net revenue and promotions (${var.schema})
+      file_path: ../src/dashboard/larkmoor.lvdash.json
+      warehouse_id: ${var.warehouse_id}
+      # The datasets name tables without catalog and schema; these fill them in.
+      dataset_catalog: ${var.catalog}
+      dataset_schema: ${var.schema}
+      # The published dashboard runs its queries as the deploy service principal, so reviewers
+      # see the data without needing their own grants on the catalog and warehouse.
+      embed_credentials: true
+      permissions:
+        - group_name: ${var.reviewers_group}
+          level: CAN_RUN
